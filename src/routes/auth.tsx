@@ -42,7 +42,6 @@ const CATEGORIES = [
   { value: "parent", label: "Parent / guardian" },
 ];
 const NEEDS_APPROVAL = ["vito_admin", "clinical_professional"];
-type PhoneChannel = "sms" | "whatsapp";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -54,7 +53,6 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("");
-  const [phoneChannel, setPhoneChannel] = useState<PhoneChannel>("sms");
   const [phoneStage, setPhoneStage] = useState<"phone" | "code">("phone");
   const [phoneSetup, setPhoneSetup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -136,13 +134,12 @@ function AuthPage() {
           } else {
             const { error } = await supabase.auth.signInWithOtp({
               phone: normalizedPhone,
-              options: { shouldCreateUser: false, channel: phoneChannel },
+              options: { shouldCreateUser: false, channel: "sms" },
             });
             if (error && !isPhoneSignInLookupError(error.message)) throw error;
-            const channelName = phoneChannel === "sms" ? "SMS" : "WhatsApp";
             setMsg({
               kind: "ok",
-              text: `If this number is linked to a VITO account, a sign-in code will arrive via ${channelName}. If it does not arrive, choose another sign-in method or set up phone sign-in first.`,
+              text: "If this number is linked to a VITO account, a sign-in code will arrive by SMS. If it does not arrive, choose another sign-in method or set up phone sign-in first.",
             });
           }
           setPhone(normalizedPhone);
@@ -392,29 +389,16 @@ function AuthPage() {
                 </p>
               </div>
               {phoneStage === "phone" && !phoneSetup && (
-                <div className="space-y-1">
-                  <Label htmlFor="phone-channel">Send code by</Label>
-                  <select
-                    id="phone-channel"
-                    className={selectClass}
-                    value={phoneChannel}
-                    onChange={(event) => setPhoneChannel(event.target.value as PhoneChannel)}
-                  >
-                    <option value="sms">SMS text message</option>
-                    <option value="whatsapp">WhatsApp</option>
-                  </select>
-                  <p className="text-xs text-muted-foreground">
-                    WhatsApp requires Supabase Auth to use Twilio or Twilio Verify with a WhatsApp
-                    sender.
-                  </p>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  A one-time sign-in code will be sent by SMS.
+                </p>
               )}
               {phoneSetup && phoneStage === "phone" && (
                 <>
                   <p className="rounded-md border-l-4 border-primary bg-secondary p-3 text-xs text-foreground">
                     To link this number safely, first confirm your existing VITO account. Supabase
-                    sends this linking code by SMS. After verification, you can sign in with SMS or
-                    WhatsApp if that delivery channel is configured.
+                    sends this linking code by SMS. After verification, you can sign in with an SMS
+                    code.
                   </p>
                   <div className="space-y-1">
                     <Label htmlFor="phone-link-identifier">
@@ -481,7 +465,6 @@ function AuthPage() {
                   className="h-auto p-0 text-sm"
                   onClick={() => {
                     setPhoneSetup(true);
-                    setPhoneChannel("sms");
                     setIdentifier("");
                     setPassword("");
                     setMsg(null);
@@ -689,7 +672,7 @@ function AuthPage() {
                       ? "Verify code"
                       : phoneSetup
                         ? "Verify account and send SMS"
-                        : `Send ${phoneChannel === "sms" ? "SMS" : "WhatsApp"} code`
+                        : "Send SMS code"
                     : "Sign in"}
             </Button>
           )}
