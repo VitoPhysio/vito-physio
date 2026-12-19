@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { memberProfileInput, profileKind } from "./member-profile";
+import { memberProfileInput, profileKind, validateProfessionalCategory } from "./member-profile";
 
 export const loadMemberProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context: { supabase, userId } }) => {
     const [profile, community, roles] = await Promise.all([
       supabase.from("profiles").select("full_name, avatar_path").eq("id", userId).single(),
-      supabase.from("community_profiles").select("headline, position, sport, school_name, team, district, country, bio, skills, interests, discoverable, visibility").eq("user_id", userId).maybeSingle(),
+      supabase.from("community_profiles").select("headline, position, professional_category, sport, school_name, team, district, country, bio, skills, interests, discoverable, visibility").eq("user_id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
     if (profile.error || community.error || roles.error) throw new Error("Your profile could not be loaded.");
@@ -26,7 +26,8 @@ export const saveMemberProfile = createServerFn({ method: "POST" })
     if (roles.error) throw new Error("Your account role could not be checked.");
     const kind = profileKind((roles.data ?? []).map((r) => r.role));
     if (kind === "athlete") throw new Error("Use your athlete profile settings.");
-    let { full_name, ...community } = data;
+    const professional_category = validateProfessionalCategory((roles.data ?? []).map((r) => r.role), data.professional_category);
+    let { full_name, professional_category: _category, ...community } = data;
     let school_id: string | undefined;
     if (kind === "organisation") {
       const institutions = await supabase.rpc("my_institutions");
@@ -37,7 +38,7 @@ export const saveMemberProfile = createServerFn({ method: "POST" })
       community = { ...community, school_name: institution.name };
       school_id = institution.id;
     }
-    const saved = await supabase.from("community_profiles").upsert({ ...community, ...(school_id ? { school_id } : {}), user_id: userId }, { onConflict: "user_id" });
+    const saved = await supabase.from("community_profiles").upsert({ ...community, ...(school_id ? { school_id } : {}), ...(professional_category === undefined ? {} : { professional_category }), user_id: userId }, { onConflict: "user_id" });
     if (saved.error) throw new Error(`Profile details could not be saved: ${saved.error.message}`);
     const name = await supabase.from("profiles").update({ full_name }).eq("id", userId).select("id").single();
     if (name.error) throw new Error(`Profile name could not be saved: ${name.error.message}`);

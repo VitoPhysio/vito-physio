@@ -16,6 +16,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { profileDisplayName } from "@/lib/member-profile";
 
 export const Route = createFileRoute("/_authenticated/members/$memberId")({
+  head: () => ({ meta: [
+    { title: "Member profile — VITO Physio" },
+    { name: "description", content: "View a VITO Physio member's sporting, professional and community identity." },
+    { property: "og:title", content: "Member profile — VITO Physio" },
+    { property: "og:description", content: "View a VITO Physio member's sporting, professional and community identity." },
+    { property: "og:type", content: "profile" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: MemberProfilePage,
 });
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { professionalCategoryInput } from "./professional-category";
 
 export type MemberProfileKind =
   "clinical" | "staff" | "organisation" | "coach" | "athlete" | "parent" | "member";
@@ -162,6 +163,7 @@ export const memberProfileInput = z
     full_name: z.string().trim().min(2).max(120),
     headline: z.string().trim().max(120),
     position: z.string().trim().max(80),
+    professional_category: professionalCategoryInput.optional(),
     sport: z.string().trim().max(80),
     school_name: z.string().trim().max(160),
     team: z.string().trim().max(120),
@@ -174,3 +176,9 @@ export const memberProfileInput = z
     visibility: z.enum(["community", "connections"]),
   })
   .strict();
+
+export function validateProfessionalCategory(roles: readonly string[], category: unknown) {
+  if (profileKind(roles) === "clinical") return professionalCategoryInput.parse(category);
+  if (category !== undefined) throw new Error("Only clinicians can set a professional category.");
+  return undefined;
+}

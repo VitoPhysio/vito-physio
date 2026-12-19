@@ -21,12 +21,12 @@ describe("Android alert actions", () => {
     expect(supportsAndroidActions("ios", "9")).toBe(false);
     expect(supportsAndroidActions("android", "unknown")).toBe(false);
   });
-  it("strips the capability prefix before delivery and requests native actions", () => {
+  it("strips the capability prefix before delivery and still shows a system alert with sound", () => {
     const alert = buildFcmMessage({ token: `${ACTION_TOKEN_PREFIX}real-token`, platform: "android", title: "Coach", body: "Training", path: "/messages?conversation=abc", tag: "abc" });
     expect(alert.token).toBe("real-token");
     expect(alert.data).toMatchObject({ vito_actions: "1", path: "/messages?conversation=abc" });
-    expect(alert).not.toHaveProperty("notification");
-    expect(alert).toHaveProperty("android", { priority: "high" });
+    expect(alert).toHaveProperty("notification", { title: "Coach", body: "Training" });
+    expect(alert).toHaveProperty("android.priority", "high");
   });
   it("keeps ordinary system notifications working for older APKs", () => {
     const alert = buildFcmMessage({ token: "old-token", platform: "android", title: "Coach", body: "Training", path: "/messages?conversation=abc", tag: "abc" });

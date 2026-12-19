@@ -319,6 +319,9 @@ export function AppHeader({
               <dt className="text-muted-foreground">Email</dt>
               <dd className="truncate font-medium">{user.email}</dd>
             </dl>
+            <Button asChild variant="outline" className="w-full">
+              <Link to="/profile" onClick={() => setSettingsOpen(false)}><Settings className="mr-1 size-4" />Edit profile</Link>
+            </Button>
             <PhoneNotificationsToggle userId={user.id} />
             <Button variant="outline" className="w-full" onClick={signOut}>
               <LogOut className="mr-1 size-4" />

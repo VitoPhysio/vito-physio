@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { loadMemberProfile, saveMemberProfile } from "@/lib/member-profile.functions";
 import { memberProfileCopy, memberProfileInput } from "@/lib/member-profile";
 import { Link } from "@tanstack/react-router";
+import { PROFESSIONAL_CATEGORIES } from "@/lib/professional-category";
 
 export const memberProfileQuery = (id: string) =>
   queryOptions({ queryKey: ["member-profile", id], queryFn: () => loadMemberProfile() });
@@ -31,6 +32,7 @@ export function MemberProfile({ user }: { user: User }) {
   const community = data.community;
   const copy = memberProfileCopy(data.kind);
   const coaching = data.kind === "coach";
+  const clinical = data.kind === "clinical";
   const parent = data.kind === "parent";
   const isStaff = data.kind === "staff";
   const accountName =
@@ -63,7 +65,7 @@ export function MemberProfile({ user }: { user: User }) {
 
   async function refresh() {
     await Promise.all(
-      ["member-profile", "social-profile", "viewer", "app-header", "social-posts", "discover"].map(
+      ["member-profile", "social-profile", "viewer", "app-header", "social-posts", "discover", "pros"].map(
         (key) => qc.invalidateQueries({ queryKey: [key] }),
       ),
     );
@@ -108,6 +110,7 @@ export function MemberProfile({ user }: { user: User }) {
                   full_name: copy.showAccountName ? text("full_name") : accountName,
                   headline: text("headline"),
                   position: text("position"),
+                  ...(clinical ? { professional_category: text("professional_category") } : {}),
                   school_name: isStaff ? "VITO Physio" : text("school_name"),
                   sport: copy.showSportAndTeam ? text("sport") : (community?.sport ?? ""),
                   team: copy.showSportAndTeam ? text("team") : (community?.team ?? ""),
@@ -135,6 +138,15 @@ export function MemberProfile({ user }: { user: User }) {
               <input type="hidden" name="full_name" value={accountName} readOnly />
             )}
             {isStaff && <input type="hidden" name="school_name" value="VITO Physio" readOnly />}
+            {clinical && (
+              <div className="space-y-1">
+                <Label htmlFor="member-professional-category">Professional category</Label>
+                <select id="member-professional-category" name="professional_category" className="h-10 w-full rounded-md border bg-background px-3" defaultValue={community?.professional_category ?? ""} required>
+                  <option value="" disabled>Choose your professional category</option>
+                  {PROFESSIONAL_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                </select>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {fields.map(([key, label, max, value]) => (
                 <div key={key} className="space-y-1">

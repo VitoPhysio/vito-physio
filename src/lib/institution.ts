@@ -1,3 +1,5 @@
+import { PROFESSIONAL_CATEGORIES } from "./professional-category";
+
 /** Institution-scoped roles and permissions for the institutional workspace. */
 export type InstitutionRole = "school_admin" | "coach";
 
@@ -95,13 +97,7 @@ export const SHARING_SCOPES = [
   { value: "clinical", label: "Confidential clinical records", detail: "Assessments and clinical notes written by VITO clinicians" },
 ] as const;
 
-export const PROFESSIONAL_SPECIALTIES = [
-  "Sports physician",
-  "Physiotherapist",
-  "Orthopaedic specialist",
-  "General medical practitioner",
-  "Sports healthcare professional",
-] as const;
+export const PROFESSIONAL_SPECIALTIES = PROFESSIONAL_CATEGORIES;
 
 export const REFERRAL_STATUS_LABEL: Record<string, string> = {
   pending_consent: "Waiting for consent",

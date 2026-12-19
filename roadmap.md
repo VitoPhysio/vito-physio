@@ -1,5 +1,17 @@
 # Roadmap
 
+## Meeting scheduling
+- [ ] Replace calendar-link scheduling with Google Meet links and free-form meeting notes.
+- [ ] Show scheduled consultations and joining details in the athlete dashboard.
+- [ ] Test meeting-link validation and athlete schedule visibility; deliver changes to GitHub main.
+- [ ] Verify scheduling with signed-in staff and athlete accounts. Blocked: external authenticated test session unavailable.
+
+## Professional categories
+- [x] Align institution searches with clinician-selected categories rather than inferred profile wording.
+- [x] Require a category during clinician registration and allow existing clinicians to set it in profile settings, accessible from Settings → Edit profile.
+- [x] Apply category storage and signup validation; verify saved-category filtering definitions, mobile signup and all 127 tests; consultation work is paused for this request.
+- [ ] Verify saved categories through signed-in clinician settings and institution searches. Blocked: external authenticated test session unavailable.
+
 ## Institution and coach dashboard header
 - [x] Show complete institution names, minimise secondary badges and switching controls, and align mobile navigation without overlap; checked at 320px, 360px and desktop widths with institution and coach identities.
 - [ ] Verify the updated header within a signed-in institution account. Blocked: external authenticated test session unavailable.
@@ -67,3 +79,16 @@
 - [x] Provide honest empty states for community features awaiting integration.
 - [x] Record MVP, future phases and acceptance criteria.- [x] Registration: email+password sign-up, choose existing school/club/academy, athletes searchable on admin
 - [x] Remove clinician-entered athlete number; only generated athlete ID
+
+## Athlete phone app (Android and iPhone)
+- [x] Add the phone app beside the website with VITO Physio name, colours and icon; existing Android download untouched.
+- [ ] Sign in with existing accounts. Supabase is reconnected; screens not built yet.
+- [ ] Request care, care status and physio messages screens. Waits on sign-in.
+- [ ] Install on the owner's Android phone for testing. Waits on the screens above.
+- [ ] Store publishing. Deferred by the owner until store accounts exist.
+
+## Meeting scheduling
+- [x] Bring the consultation workspace from GitHub into this copy, keeping professional categories.
+- [x] Accept only Google Meet links (no calendar links) when confirming a meeting; no pre-written meeting text.
+- [x] Show scheduled consultation meetings on the athlete dashboard (Overview and Schedule).
+- [ ] Verify confirming a meeting signed in as a clinician and seeing it as the athlete. Blocked: no signed-in test session.

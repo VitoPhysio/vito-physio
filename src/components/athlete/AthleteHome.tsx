@@ -29,7 +29,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { PhotoAvatar } from "@/components/vito/Photo";
 import { Inbox as WorkspaceInbox } from "@/components/vito/Communications";
 import { CareRequests } from "@/components/vito/CareRequests";
-import { AthleteConsultations } from "@/components/vito/ConsultationWorkspace";
+import {
+  AthleteConsultations,
+  MeetingDetails,
+  modeLabel,
+  useAthleteConsultations,
+} from "@/components/vito/ConsultationWorkspace";
+import { upcomingMeetings } from "@/lib/consultation-meetings";
 import { contactClinician, reportInjury } from "@/lib/athlete.functions";
 import type { CareRequestTarget } from "@/lib/care-requests";
 import { STAGE_LABEL, stageProgress, useHealth, useViewer } from "./data";
@@ -60,6 +66,7 @@ export function AthleteHome({
 }) {
   const viewer = useViewer(user);
   const health = useHealth(user.id);
+  const meetings = upcomingMeetings(useAthleteConsultations(user.id).data ?? []);
   const navigate = useNavigate();
   const [form, setForm] = useState<Form | null>(null);
   const [tab, setTab] = useState<string>(initialTab ?? "overview");
@@ -261,6 +268,37 @@ export function AthleteHome({
               </Card>
             </div>
             <div className="space-y-4">
+              {meetings.length > 0 && (
+                <Card
+                  title="Scheduled meetings"
+                  icon={CalendarDays}
+                  action={{ label: "Schedule", onClick: () => setTab("schedule") }}
+                >
+                  <ul className="divide-y">
+                    {meetings.slice(0, 2).map((m) => (
+                      <li key={m.id} className="flex items-start gap-3 py-3 text-sm">
+                      <DateBadge value={m.scheduled_at ?? ""} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">
+                          Consultation · {modeLabel(m.accepted_mode)}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {new Date(m.scheduled_at ?? "").toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                        {m.accepted_mode && m.meeting_details && (
+                          <p className="mt-1">
+                            <MeetingDetails mode={m.accepted_mode} value={m.meeting_details} />
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
               <Card
                 title="Next appointment"
                 icon={CalendarDays}
@@ -384,8 +422,29 @@ export function AthleteHome({
               onClick: () => setForm({ kind: "contact", target: "clinic", request: "appointment" }),
             }}
           >
-            {h?.appointments.length || h?.dueFollowUps.length ? (
+            {meetings.length || h?.appointments.length || h?.dueFollowUps.length ? (
               <ul className="divide-y">
+                {meetings.map((m) => (
+                  <li key={m.id} className="flex items-start gap-3 py-3 text-sm">
+                    <DateBadge value={m.scheduled_at ?? ""} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">
+                        Consultation · {modeLabel(m.accepted_mode)}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {new Date(m.scheduled_at ?? "").toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                      {m.accepted_mode && m.meeting_details && (
+                        <p className="mt-1">
+                          <MeetingDetails mode={m.accepted_mode} value={m.meeting_details} />
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
                 {h?.appointments.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 py-3 text-sm">
                     <DateBadge value={a.scheduled_at} />

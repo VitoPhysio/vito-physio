@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { selectClass } from "@/components/vito/SimpleForm";
 import { emailConsultationConfirmation } from "@/lib/consultation.functions";
+import { googleMeetLink } from "@/lib/consultation-meetings";
 
 export type ConsultationMode = "physical" | "phone" | "google_meet" | "whatsapp_call";
 type ConsultationStatus = "new" | "in_progress" | "confirmed" | "completed" | "closed";
@@ -29,7 +30,7 @@ const MODES: { value: ConsultationMode; label: string }[] = [
   { value: "google_meet", label: "Google Meet" },
   { value: "whatsapp_call", label: "WhatsApp call" },
 ];
-const modeLabel = (value: string | null) =>
+export const modeLabel = (value: string | null) =>
   MODES.find((m) => m.value === value)?.label ?? "Not confirmed";
 const telephoneHref = (value: string) => {
   const number = value.replace(/[^\d+*#,;]/g, "");
@@ -39,10 +40,10 @@ const whatsappHref = (value: string) => {
   const number = value.replace(/\D/g, "");
   return number.length >= 8 ? `https://wa.me/${number}` : null;
 };
-function MeetingDetails({ mode, value }: { mode: string; value: string }) {
+export function MeetingDetails({ mode, value }: { mode: string; value: string }) {
   const href =
-    mode === "google_meet" && /^https:\/\/(meet\.google\.com|calendar\.google\.com)\//i.test(value)
-      ? value
+    mode === "google_meet"
+      ? (googleMeetLink(value) ?? (/^https:\/\//i.test(value) ? value : null))
       : mode === "phone"
         ? telephoneHref(value)
         : mode === "whatsapp_call"
@@ -76,21 +77,6 @@ const localDateTime = (value: string | null) => {
   if (!value) return "";
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-const calendarUrl = (name: string, dateTime: string) => {
-  const start = dateTime ? new Date(dateTime).toISOString() : "";
-  const end = dateTime ? new Date(new Date(dateTime).getTime() + 45 * 60_000).toISOString() : "";
-  const toCalendarDate = (value: string) => value.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: `VITO consultation with ${name}`,
-  });
-  if (start) params.set("dates", `${toCalendarDate(start)}/${toCalendarDate(end)}`);
-  params.set(
-    "details",
-    "Schedule the consultation, enable Google Meet, then copy the meeting link back into the VITO consultation workspace.",
-  );
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 };
 const statusLabel: Record<ConsultationStatus, string> = {
   new: "Open",
@@ -175,9 +161,14 @@ export function ConsultationWorkspace({
       (row.accepted_mode as ConsultationMode | null) ??
       (row.preferred_mode as ConsultationMode);
     const scheduled = when[row.id] ?? localDateTime(row.scheduled_at);
-    const detail = (details[row.id] ?? row.meeting_details ?? "").trim();
-    if (!scheduled || !detail)
+    const typed = (details[row.id] ?? row.meeting_details ?? "").trim();
+    if (!scheduled || !typed)
       return void toast.error("Add the confirmed date/time and meeting details first.");
+    const detail = accepted === "google_meet" ? googleMeetLink(typed) : typed;
+    if (!detail)
+      return void toast.error(
+        "Paste the Google Meet link, for example https://meet.google.com/abc-defg-hij.",
+      );
     const { error } = await supabase.rpc("confirm_consultation_meeting", {
       _id: row.id,
       _accepted_mode: accepted,
@@ -387,17 +378,17 @@ export function ConsultationWorkspace({
                         </select>
                         {(mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) ===
                           "google_meet" && (
-                          <a
-                            className="mt-2 inline-flex text-sm font-medium text-primary underline"
-                            href={calendarUrl(
-                              row.contact_name,
-                              when[row.id] ?? localDateTime(row.scheduled_at),
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Open Google Calendar to schedule Meet
-                          </a>
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            <a
+                              className="font-medium text-primary underline"
+                              href="https://meet.google.com/new"
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Create a Google Meet link
+                            </a>
+                            , then copy it and paste it below.
+                          </p>
                         )}
                       </div>
                       <div>
@@ -430,7 +421,7 @@ export function ConsultationWorkspace({
                         placeholder={
                           (mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) ===
                           "google_meet"
-                            ? "https://meet.google.com/..."
+                            ? "https://meet.google.com/abc-defg-hij"
                             : "Add the confirmed location or contact details"
                         }
                         value={details[row.id] ?? row.meeting_details ?? ""}
@@ -483,6 +474,24 @@ function Metric({ label, value }: { label: string; value: number }) {
   );
 }
 
+export function useAthleteConsultations(userId: string) {
+  return useQuery({
+    queryKey: ["consultation-requests", "athlete", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("consultation_requests")
+        .select(
+          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at",
+        )
+        .eq("requester_user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
 export function AthleteConsultations({ user, contactName }: { user: User; contactName: string }) {
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -491,21 +500,7 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
   const [preferredDetails, setPreferredDetails] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const query = useQuery({
-    queryKey: ["consultation-requests", "athlete", user.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("consultation_requests")
-        .select(
-          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at",
-        )
-        .eq("requester_user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  const query = useAthleteConsultations(user.id);
   async function submit() {
     if (message.trim().length < 10)
       return void toast.error("Please describe what you need (at least 10 characters).");

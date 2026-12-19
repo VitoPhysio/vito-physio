@@ -12,6 +12,7 @@ import { listOrganisations } from "@/lib/intake.functions";
 import { selectClass } from "@/components/vito/SimpleForm";
 import logo from "@/assets/vito-logo.png";
 import { WhatsAppConsultationButton } from "@/components/vito/WhatsAppConsultationButton";
+import { PROFESSIONAL_CATEGORIES, professionalCategoryInput } from "@/lib/professional-category";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -97,6 +98,12 @@ function AuthPage() {
       const fd = new FormData(e.currentTarget as HTMLFormElement);
       const file = fd.get("photo") as File | null;
       const g = (k: string) => String(fd.get(k) ?? "").trim();
+      const category = role === "clinical_professional" ? professionalCategoryInput.safeParse(g("professional_category")) : null;
+      if (category && !category.success) {
+        setMsg({ kind: "err", text: "Choose your professional category." });
+        setBusy(false);
+        return;
+      }
       if (g("confirm") !== password) {
         setMsg({ kind: "err", text: "Passwords do not match." });
         setBusy(false);
@@ -131,6 +138,7 @@ function AuthPage() {
             requested_role: role.split(":")[0],
             account_kind: role.includes(":club") ? "club_academy" : null,
             avatar_path,
+            ...(category?.success ? { professional_category: category.data } : {}),
             ...athleteMeta,
           },
         },
@@ -250,6 +258,15 @@ function AuthPage() {
                   </p>
                 )}
               </div>
+              {role === "clinical_professional" && (
+                <div className="space-y-1">
+                  <Label htmlFor="professional_category">Professional category</Label>
+                  <select id="professional_category" name="professional_category" className={selectClass} defaultValue="" required>
+                    <option value="" disabled>Choose your professional category</option>
+                    {PROFESSIONAL_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                  </select>
+                </div>
+              )}
               {role === "athlete" ? (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">

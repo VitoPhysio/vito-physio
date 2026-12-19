@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Rules
+- Professional categories use the shared validated category list and community_profiles.professional_category; signup captures it without granting roles, and institution search reads it directly. Why: keep registration, profile edits and referral filters consistent without inferring qualifications from prose.
 - Institution and coach workspace identity uses the shared InstitutionWorkspaceHeader with wrapping names and a separate icon-only institution switcher. Why: long institution names must not compete with repeated selector text on mobile.
 - Institution-admin signup uses the shared registration path and validated institution metadata; membership approval and database identity synchronization derive names/logos from schools, never grant access from editable metadata. Why: keep administrator identity institutional without bypassing approval.
 - Android action-capable tokens are prefixed only after installed build detection and stripped before FCM delivery; legacy APKs retain notification payloads. Why: remotely updated web code must not silence older native apps.
@@ -32,3 +33,4 @@
 - Every communications row and care-request response is delivered into participant-scoped workspace conversations; dashboard inbox summaries read those threads, while personal direct/group chats stay social. Why: clinical and institution interactions remain separate and replyable.
 
 - Athlete care screens reuse the shared care-request destination rules and clinical data, with their own tabbed presentation. Why: modernize access without duplicating records or staff workflows.
+- The athlete phone app lives in expo/ as its own install, separate from the Capacitor Android download, and reuses the existing Supabase accounts under signed-in access rules without adding website routes or schema. Why: the site, data and current APK must stay untouched.

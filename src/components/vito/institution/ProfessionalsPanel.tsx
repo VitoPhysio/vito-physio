@@ -34,8 +34,8 @@ export function ProfessionalsPanel({ school, perms }: { school: string; perms: R
             <Search className="absolute left-2 top-2.5 size-4 text-muted-foreground" />
             <Input className="pl-8" placeholder="Search by name or district" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <select className={selectCls} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
-            <option value="">All specialties</option>
+          <select aria-label="Professional category" className={selectCls} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
+            <option value="">All categories</option>
             {PROFESSIONAL_SPECIALTIES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
@@ -48,7 +48,7 @@ export function ProfessionalsPanel({ school, perms }: { school: string; perms: R
                 <PhotoAvatar path={p.avatar_path} name={p.full_name ?? "Professional"} className="size-10" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.full_name ?? "Professional"}</p>
-                  <p className="truncate text-xs text-muted-foreground">{[p.specialty, p.district].filter(Boolean).join(" · ") || p.headline}</p>
+                  <p className="truncate text-xs text-muted-foreground">{[p.specialty ?? "Category not set", p.district].filter(Boolean).join(" · ")}</p>
                 </div>
                 {perms.referAthletes && <Button size="sm" onClick={() => setReferTo(p)}>Refer</Button>}
               </li>
