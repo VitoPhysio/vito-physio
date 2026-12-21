@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import logo from "@/assets/vito-logo.png";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +16,16 @@ import { selectClass } from "@/components/vito/SimpleForm";
 import { WhatsAppConsultationButton } from "@/components/vito/WhatsAppConsultationButton";
 import { institutionSignupMetadata } from "@/lib/institution-registration";
 
-type Mode = "organisation" | "athlete" | "consult";
+type Mode = "organisation" | "athlete" | "consult" | "generic";
+type RegisterRole =
+  | "athlete"
+  | "parent"
+  | "coach"
+  | "clinical_professional"
+  | "school_admin"
+  | "school_admin:club"
+  | "vito_admin"
+  | "sports_lover";
 type ConsultationMode = "physical" | "phone" | "google_meet" | "whatsapp_call";
 export const Route = createFileRoute("/register")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -46,7 +55,10 @@ export const Route = createFileRoute("/register")({
 });
 function RegisterPage() {
   const search = Route.useSearch();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("organisation");
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const [registerRole, setRegisterRole] = useState<RegisterRole>("athlete");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
@@ -63,6 +75,30 @@ function RegisterPage() {
     const fd = new FormData(form);
     const get = (key: string) => String(fd.get(key) ?? "").trim();
     try {
+      if (mode === "generic") {
+        const email = get("email").toLowerCase();
+        const requestedRole =
+          registerRole === "sports_lover" ? "athlete" : registerRole.split(":")[0];
+        const { error: err } = await supabase.auth.signUp({
+          email,
+          password: get("password"),
+          options: {
+            emailRedirectTo: `${window.location.origin}/dashboard`,
+            data: {
+              full_name: get("name"),
+              requested_role: requestedRole,
+              account_kind: registerRole === "sports_lover" ? "sports_lover" : null,
+            },
+          },
+        });
+        if (err) throw err;
+        setResult(
+          `Almost done! We sent a confirmation link to ${email}. Check your inbox to activate your VITO account.`,
+        );
+        form.reset();
+        setStep(1);
+        return;
+      }
       if (mode === "consult" && fd.has("whatsapp_updates_opt_in") && !get("phone")) {
         throw new Error("Add a WhatsApp number to receive consultation updates.");
       }
@@ -162,308 +198,400 @@ function RegisterPage() {
         </div>
       </header>
       <main className="mx-auto max-w-xl px-5 py-8">
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            Sports Health Care
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-            Choose your path
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-muted-foreground">
-            Start with one choice. The next details will stay focused and easy to complete.
-          </p>
-        </div>
-        <div className="mt-7 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["organisation", "Team / club", Building2],
-              ["athlete", "Athlete", UserRound],
-              ["consult", "Sports lover", Stethoscope],
-            ] as const
-          ).map(([value, label, Icon]) => (
-            <Button
-              key={value}
-              type="button"
-              className="h-auto min-h-16 whitespace-normal px-2 text-center text-xs sm:text-sm"
-              variant={mode === value ? "default" : "outline"}
-              onClick={() => {
-                setMode(value);
-                setStep(1);
-                setResult("");
-                setError("");
-              }}
-            >
-              <Icon className="mr-1 size-4 shrink-0" />
-              {label}
+        {stage === 0 ? (
+          <section className="flex min-h-[70vh] flex-col items-center justify-center text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              Sports Health Care
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground">
+              Get started with VITO
+            </h2>
+            <p className="mt-2 max-w-sm text-muted-foreground">Choose what you want to do first.</p>
+            <div className="mt-8 grid w-full max-w-sm gap-3">
+              <Button type="button" className="h-14 w-full text-base" onClick={() => setStage(1)}>
+                Register
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-14 w-full text-base"
+                onClick={() => {
+                  setMode("consult");
+                  setStep(1);
+                  setStage(2);
+                }}
+              >
+                Consult
+              </Button>
+            </div>
+          </section>
+        ) : stage === 1 ? (
+          <section className="mx-auto max-w-lg text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              Register
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+              Choose your role
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              Select the account type that best describes you.
+            </p>
+            <div className="mt-7 grid grid-cols-2 gap-3">
+              {(
+                [
+                  ["athlete", "Athlete", UserRound],
+                  ["parent", "Parent / guardian", UserRound],
+                  ["coach", "Coach", Trophy],
+                  ["clinical_professional", "Clinician", Stethoscope],
+                  ["school_admin", "School admin", Building2],
+                  ["school_admin:club", "Club / academy admin", Building2],
+                  ["vito_admin", "VITO admin", ShieldCheck],
+                  ["sports_lover", "Sports lover", HeartHandshake],
+                ] as const
+              ).map(([roleValue, label, Icon]) => (
+                <Button
+                  key={roleValue}
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-16 justify-start gap-2 px-3 text-left"
+                  onClick={() => {
+                    setRegisterRole(roleValue);
+                    setMode(
+                      roleValue === "athlete"
+                        ? "athlete"
+                        : roleValue === "school_admin" || roleValue === "school_admin:club"
+                          ? "organisation"
+                          : "generic",
+                    );
+                    setStep(1);
+                    setStage(2);
+                  }}
+                >
+                  <Icon className="size-5 shrink-0 text-primary" />
+                  <span className="text-xs sm:text-sm">{label}</span>
+                </Button>
+              ))}
+            </div>
+            <Button type="button" variant="ghost" className="mt-6" onClick={() => setStage(0)}>
+              ← Back
             </Button>
-          ))}
-        </div>
-        <div className="mt-7 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
-          <span className={step === 1 ? "text-primary" : "text-muted-foreground"}>
-            1. Your path
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className={step === 2 ? "text-primary" : "text-muted-foreground"}>
-            2. Your details
-          </span>
-        </div>
-        <form onSubmit={submit} className="mt-5 grid gap-5">
-          <div hidden={step !== 1} className="grid gap-5">
-            {mode === "athlete" ? (
-              <>
-                <Field label="First name" name="first_name" required />
-                <Field label="Surname" name="surname" required />
-                <Field label="Sport" name="sport" />
-                <Field label="Date of birth" name="date_of_birth" type="date" />
-                <Field label="Phone" name="phone" type="tel" />
-                <div>
-                  <Label htmlFor="school_id">
-                    Your school, club or academy (if registered with VITO)
-                  </Label>
-                  <select id="school_id" name="school_id" className={`${selectClass} mt-1`}>
-                    <option value="">Not listed / none</option>
-                    {(["school", "academy", "club"] as const).map((t) => (
-                      <optgroup
-                        key={t}
-                        label={
-                          t === "academy"
-                            ? "Academies"
-                            : ({ school: "Schools", club: "Clubs" } as Record<string, string>)[t]
-                        }
-                      >
-                        {orgs.data
-                          ?.filter((o) => o.school_type === t)
-                          .map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.name}
-                            </option>
-                          ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </div>
-              </>
-            ) : (
-              <>
-                {mode === "organisation" && (
-                  <div className=" rounded-lg border bg-secondary p-3">
-                    <Label htmlFor="join">
-                      Is your school, club or academy already registered with VITO?
-                    </Label>
-                    <select
-                      id="join"
-                      value={joinId}
-                      onChange={(e) => setJoinId(e.target.value)}
-                      className={`${selectClass} mt-1`}
-                    >
-                      <option value="">No — register a new one</option>
-                      {(["school", "academy", "club"] as const).map((t) => (
-                        <optgroup
-                          key={t}
-                          label={
-                            (
-                              { school: "Schools", academy: "Academies", club: "Clubs" } as Record<
-                                string,
-                                string
-                              >
-                            )[t]
-                          }
-                        >
-                          {orgs.data
-                            ?.filter((o) => o.school_type === t)
-                            .map((o) => (
-                              <option key={o.id} value={o.id}>
-                                {o.name}
-                              </option>
-                            ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                    {joinId && (
-                      <div className="mt-2">
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Join as an institution administrator. An existing administrator must
-                          approve your access. Your profile uses the institution's name and logo.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {!(mode === "organisation" && joinId) && (
+          </section>
+        ) : (
+          <>
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                Sports Health Care
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+                Enter your details
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-muted-foreground">
+                Start with one choice. The next details will stay focused and easy to complete.
+              </p>
+            </div>
+            <div className="hidden">
+              {(
+                [
+                  ["organisation", "Team / club", Building2],
+                  ["athlete", "Athlete", UserRound],
+                  ["consult", "Sports lover", Stethoscope],
+                ] as const
+              ).map(([value, label, Icon]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  className="h-auto min-h-16 whitespace-normal px-2 text-center text-xs sm:text-sm"
+                  variant={mode === value ? "default" : "outline"}
+                  onClick={() => {
+                    setMode(value);
+                    setStep(1);
+                    setResult("");
+                    setError("");
+                  }}
+                >
+                  <Icon className="mr-1 size-4 shrink-0" />
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <div className="mt-7 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
+              <span className={step === 1 ? "text-primary" : "text-muted-foreground"}>
+                1. Your path
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={step === 2 ? "text-primary" : "text-muted-foreground"}>
+                2. Your details
+              </span>
+            </div>
+            <form onSubmit={submit} className="mt-5 grid gap-5">
+              <div hidden={step !== 1} className="grid gap-5">
+                {mode === "generic" ? (
+                  <Field label="Full name" name="name" required />
+                ) : mode === "athlete" ? (
                   <>
-                    <Field
-                      label={mode === "consult" ? "Your name" : "Institution name"}
-                      name="name"
-                      required
-                    />
+                    <Field label="First name" name="first_name" required />
+                    <Field label="Surname" name="surname" required />
+                    <Field label="Sport" name="sport" />
+                    <Field label="Date of birth" name="date_of_birth" type="date" />
+                    <Field label="Phone" name="phone" type="tel" />
                     <div>
-                      <Label htmlFor="organisation_type">
-                        {mode === "consult" ? "I am contacting as" : "Organisation type"}
+                      <Label htmlFor="school_id">
+                        Your school, club or academy (if registered with VITO)
                       </Label>
-                      <select
-                        id="organisation_type"
-                        name={mode === "consult" ? "organisation_type" : "school_type"}
-                        className={`${selectClass} mt-1`}
-                        required
-                        defaultValue={search.category}
-                      >
-                        {mode === "consult" && <option value="individual">Individual</option>}
-                        <option value="school">School</option>
-                        <option value="academy">Academy</option>
-                        <option value="club">Club</option>
+                      <select id="school_id" name="school_id" className={`${selectClass} mt-1`}>
+                        <option value="">Not listed / none</option>
+                        {(["school", "academy", "club"] as const).map((t) => (
+                          <optgroup
+                            key={t}
+                            label={
+                              t === "academy"
+                                ? "Academies"
+                                : ({ school: "Schools", club: "Clubs" } as Record<string, string>)[
+                                    t
+                                  ]
+                            }
+                          >
+                            {orgs.data
+                              ?.filter((o) => o.school_type === t)
+                              .map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  {o.name}
+                                </option>
+                              ))}
+                          </optgroup>
+                        ))}
                       </select>
                     </div>
                   </>
-                )}
-                {mode === "consult" ? (
-                  <>
-                    <Field label="Email" name="email" type="email" required />
-                    <Field label="Phone / WhatsApp number" name="phone" type="tel" />
-                    <label className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" name="whatsapp_updates_opt_in" className="mt-1" />
-                      <span>
-                        I agree to receive consultation status and meeting updates on WhatsApp at
-                        this number.
-                      </span>
-                    </label>
-                    <div>
-                      <Label htmlFor="preferred_mode">Preferred meeting mode</Label>
-                      <select
-                        id="preferred_mode"
-                        name="preferred_mode"
-                        className={`${selectClass} mt-1`}
-                        value={consultMode}
-                        onChange={(event) => setConsultMode(event.target.value as ConsultationMode)}
-                      >
-                        <option value="physical">In person</option>
-                        <option value="phone">Phone call</option>
-                        <option value="google_meet">Google Meet</option>
-                        <option value="whatsapp_call">WhatsApp call</option>
-                      </select>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Your clinician will confirm the final mode and appointment details.
-                      </p>
-                    </div>
-                    <div>
-                      <Label htmlFor="preferred_details">
-                        {consultMode === "physical"
-                          ? "Preferred location or access details"
-                          : consultMode === "phone"
-                            ? "Best number or call-time notes"
-                            : consultMode === "google_meet"
-                              ? "Google Meet preferences (optional)"
-                              : "WhatsApp call preferences or notes"}
-                      </Label>
-                      <Input
-                        id="preferred_details"
-                        name="preferred_details"
-                        maxLength={500}
-                        className="mt-1"
-                        placeholder={
-                          consultMode === "physical"
-                            ? "Town, clinic or accessibility needs"
-                            : "Add any useful details (optional)"
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="message">What do you need help with?</Label>
-                      <Textarea
-                        id="message"
-                        name="message"
-                        required
-                        minLength={10}
-                        maxLength={2000}
-                        className="mt-1"
-                        rows={4}
-                      />
-                    </div>
-                  </>
-                ) : joinId ? (
-                  <Field label="Contact phone" name="phone" type="tel" />
                 ) : (
                   <>
-                    <Field label="Location" name="location" />
-                    <Field label="Contact phone" name="phone" type="tel" />
-                    <div>
-                      <Label htmlFor="notes">Notes</Label>
-                      <Textarea
-                        id="notes"
-                        name="notes"
-                        maxLength={1000}
-                        className="mt-1"
-                        rows={3}
-                      />
-                    </div>
+                    {mode === "organisation" && (
+                      <div className=" rounded-lg border bg-secondary p-3">
+                        <Label htmlFor="join">
+                          Is your school, club or academy already registered with VITO?
+                        </Label>
+                        <select
+                          id="join"
+                          value={joinId}
+                          onChange={(e) => setJoinId(e.target.value)}
+                          className={`${selectClass} mt-1`}
+                        >
+                          <option value="">No — register a new one</option>
+                          {(["school", "academy", "club"] as const).map((t) => (
+                            <optgroup
+                              key={t}
+                              label={
+                                (
+                                  {
+                                    school: "Schools",
+                                    academy: "Academies",
+                                    club: "Clubs",
+                                  } as Record<string, string>
+                                )[t]
+                              }
+                            >
+                              {orgs.data
+                                ?.filter((o) => o.school_type === t)
+                                .map((o) => (
+                                  <option key={o.id} value={o.id}>
+                                    {o.name}
+                                  </option>
+                                ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                        {joinId && (
+                          <div className="mt-2">
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Join as an institution administrator. An existing administrator must
+                              approve your access. Your profile uses the institution's name and
+                              logo.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {!(mode === "organisation" && joinId) && (
+                      <>
+                        <Field
+                          label={mode === "consult" ? "Your name" : "Institution name"}
+                          name="name"
+                          required
+                        />
+                        <div>
+                          <Label htmlFor="organisation_type">
+                            {mode === "consult" ? "I am contacting as" : "Organisation type"}
+                          </Label>
+                          <select
+                            id="organisation_type"
+                            name={mode === "consult" ? "organisation_type" : "school_type"}
+                            className={`${selectClass} mt-1`}
+                            required
+                            defaultValue={search.category}
+                          >
+                            {mode === "consult" && <option value="individual">Individual</option>}
+                            <option value="school">School</option>
+                            <option value="academy">Academy</option>
+                            <option value="club">Club</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
+                    {mode === "consult" ? (
+                      <>
+                        <Field label="Email" name="email" type="email" required />
+                        <Field label="Phone / WhatsApp number" name="phone" type="tel" />
+                        <label className="flex items-start gap-2 text-sm">
+                          <input type="checkbox" name="whatsapp_updates_opt_in" className="mt-1" />
+                          <span>
+                            I agree to receive consultation status and meeting updates on WhatsApp
+                            at this number.
+                          </span>
+                        </label>
+                        <div>
+                          <Label htmlFor="preferred_mode">Preferred meeting mode</Label>
+                          <select
+                            id="preferred_mode"
+                            name="preferred_mode"
+                            className={`${selectClass} mt-1`}
+                            value={consultMode}
+                            onChange={(event) =>
+                              setConsultMode(event.target.value as ConsultationMode)
+                            }
+                          >
+                            <option value="physical">In person</option>
+                            <option value="phone">Phone call</option>
+                            <option value="google_meet">Google Meet</option>
+                            <option value="whatsapp_call">WhatsApp call</option>
+                          </select>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Your clinician will confirm the final mode and appointment details.
+                          </p>
+                        </div>
+                        <div>
+                          <Label htmlFor="preferred_details">
+                            {consultMode === "physical"
+                              ? "Preferred location or access details"
+                              : consultMode === "phone"
+                                ? "Best number or call-time notes"
+                                : consultMode === "google_meet"
+                                  ? "Google Meet preferences (optional)"
+                                  : "WhatsApp call preferences or notes"}
+                          </Label>
+                          <Input
+                            id="preferred_details"
+                            name="preferred_details"
+                            maxLength={500}
+                            className="mt-1"
+                            placeholder={
+                              consultMode === "physical"
+                                ? "Town, clinic or accessibility needs"
+                                : "Add any useful details (optional)"
+                            }
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="message">What do you need help with?</Label>
+                          <Textarea
+                            id="message"
+                            name="message"
+                            required
+                            minLength={10}
+                            maxLength={2000}
+                            className="mt-1"
+                            rows={4}
+                          />
+                        </div>
+                      </>
+                    ) : joinId ? (
+                      <Field label="Contact phone" name="phone" type="tel" />
+                    ) : (
+                      <>
+                        <Field label="Location" name="location" />
+                        <Field label="Contact phone" name="phone" type="tel" />
+                        <div>
+                          <Label htmlFor="notes">Notes</Label>
+                          <Textarea
+                            id="notes"
+                            name="notes"
+                            maxLength={1000}
+                            className="mt-1"
+                            rows={3}
+                          />
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
-              </>
-            )}
-          </div>
-          <div hidden={step !== 2} className="grid gap-5">
-            {mode !== "consult" && (
-              <>
-                <div className="mt-2 border-t pt-4">
-                  <p className="font-semibold">Your sign-in details</p>
-                  <p className="text-xs text-muted-foreground">
-                    You will confirm this email before signing in.
-                  </p>
-                </div>
-                <Field
-                  label={mode === "organisation" ? "Working or institution email" : "Email"}
-                  name="email"
-                  type="email"
-                  required
-                />
-                {mode === "organisation" && (
-                  <Label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="email_authorized" required className="mt-1" />I am
-                    authorized to represent this institution and use this email. A personal email is
-                    acceptable if the institution is aware and agrees.
-                  </Label>
-                )}
-                <Field label="Password" name="password" type="password" required />
-                <Field label="Confirm password" name="confirm" type="password" required />
-              </>
-            )}
-            {mode !== "consult" && !(mode === "organisation" && joinId) && (
-              <div>
-                <PhotoPicker
-                  key={mode}
-                  label={mode === "athlete" ? "Athlete photo" : "Institution logo or photo"}
-                />
               </div>
-            )}
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
+              <div hidden={step !== 2} className="grid gap-5">
+                {mode !== "consult" && (
+                  <>
+                    <div className="mt-2 border-t pt-4">
+                      <p className="font-semibold">Your sign-in details</p>
+                      <p className="text-xs text-muted-foreground">
+                        You will confirm this email before signing in.
+                      </p>
+                    </div>
+                    <Field
+                      label={mode === "organisation" ? "Working or institution email" : "Email"}
+                      name="email"
+                      type="email"
+                      required
+                    />
+                    {mode === "organisation" && (
+                      <Label className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="email_authorized" required className="mt-1" />I
+                        am authorized to represent this institution and use this email. A personal
+                        email is acceptable if the institution is aware and agrees.
+                      </Label>
+                    )}
+                    <Field label="Password" name="password" type="password" required />
+                    <Field label="Confirm password" name="confirm" type="password" required />
+                  </>
+                )}
+                {mode !== "consult" &&
+                  mode !== "generic" &&
+                  !(mode === "organisation" && joinId) && (
+                    <div>
+                      <PhotoPicker
+                        key={mode}
+                        label={mode === "athlete" ? "Athlete photo" : "Institution logo or photo"}
+                      />
+                    </div>
+                  )}
+              </div>
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              {result && (
+                <p
+                  role="status"
+                  className="border-l-4 border-accent bg-secondary p-4 font-semibold text-foreground"
+                >
+                  {result}
+                </p>
+              )}
+              {step === 1 ? (
+                <Button type="button" className="w-full" onClick={() => setStep(2)}>
+                  Continue to your details <span className="ml-2">→</span>
+                </Button>
+              ) : (
+                <Button type="submit" className="w-full" disabled={busy}>
+                  {busy ? "Saving…" : mode === "consult" ? "Request consultation" : "Register"}
+                </Button>
+              )}
+            </form>
+            <p className="mt-8 text-sm text-muted-foreground">
+              Already registered?{" "}
+              <Link to="/auth" className="font-semibold text-primary underline">
+                Sign in or create your account
+              </Link>
             </p>
-          )}
-          {result && (
-            <p
-              role="status"
-              className="border-l-4 border-accent bg-secondary p-4 font-semibold text-foreground"
-            >
-              {result}
-            </p>
-          )}
-          {step === 1 ? (
-            <Button type="button" className="w-full" onClick={() => setStep(2)}>
-              Continue to your details <span className="ml-2">→</span>
-            </Button>
-          ) : (
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Saving…" : mode === "consult" ? "Request consultation" : "Register"}
-            </Button>
-          )}
-        </form>
-        <p className="mt-8 text-sm text-muted-foreground">
-          Already registered?{" "}
-          <Link to="/auth" className="font-semibold text-primary underline">
-            Sign in or create your account
-          </Link>
-        </p>
+          </>
+        )}
       </main>
     </div>
   );
