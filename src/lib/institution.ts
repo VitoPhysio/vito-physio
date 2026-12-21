@@ -8,6 +8,44 @@ export const INSTITUTION_ROLE_LABEL: Record<InstitutionRole, string> = {
   coach: "Coach",
 };
 
+/** Labels for people asking to join an institution; athletes ask too. */
+export const JOIN_REQUEST_ROLE_LABEL: Record<string, string> = {
+  ...INSTITUTION_ROLE_LABEL,
+  athlete: "Athlete",
+};
+
+type MemberLike = { user_id: string; role: string; status: string };
+
+/** Administrators and coaches are listed apart; suspended members lose both. */
+export function groupMembers<T extends MemberLike>(members: T[]) {
+  const active = members.filter((m) => m.status === "active");
+  const suspended = members.filter((m) => m.status !== "active");
+  return [
+    {
+      key: "administrators",
+      title: "Administrators",
+      empty: "No administrators.",
+      members: active.filter((m) => m.role === "school_admin"),
+    },
+    {
+      key: "coaches",
+      title: "Coaches",
+      empty: "No coaches yet. Approve a coach request, or change a member's role to Coach.",
+      members: active.filter((m) => m.role === "coach"),
+    },
+    ...(suspended.length
+      ? [{ key: "suspended", title: "Suspended", empty: "", members: suspended }]
+      : []),
+  ];
+}
+
+/** Only active coaches can be given a team; a team keeps the coach it already has. */
+export function assignableCoaches<T extends MemberLike>(members: T[], currentCoachId?: string | null): T[] {
+  return members.filter(
+    (m) => (m.status === "active" && m.role === "coach") || (!!currentCoachId && m.user_id === currentCoachId),
+  );
+}
+
 export const INSTITUTION_TYPE_LABEL: Record<string, string> = {
   school: "School",
   club: "Club",

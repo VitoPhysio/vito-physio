@@ -17,9 +17,12 @@ import { TeamsPanel } from "@/components/vito/institution/TeamsPanel";
 import { CommunicationsPanel } from "@/components/vito/institution/CommunicationsPanel";
 import { CareRequests } from "@/components/vito/CareRequests";
 import { ProfessionalsPanel } from "@/components/vito/institution/ProfessionalsPanel";
+import { useTeams } from "@/components/vito/institution/shared";
 import { useMyInstitutions } from "@/components/vito/institution/InstitutionEntry";
 import {
   INSTITUTION_ROLE_LABEL,
+  JOIN_REQUEST_ROLE_LABEL,
+  groupMembers,
   LAST_INSTITUTION_KEY,
   institutionPermissions,
   type InstitutionRole,
@@ -234,6 +237,8 @@ function SettingsPanel({ institution, perms }: { institution: CurrentInstitution
       return data ?? [];
     },
   });
+  const teams = useTeams(id);
+  const coached = (userId: string) => (teams.data ?? []).filter((t) => t.coach_id === userId).map((t) => t.name);
   const requests = useQuery({
     queryKey: ["institution-requests", id],
     enabled: perms.reviewRequests,
@@ -246,7 +251,7 @@ function SettingsPanel({ institution, perms }: { institution: CurrentInstitution
 
   const refresh = () =>
     Promise.all(
-      ["institution-members", "institution-requests", "institution-overview", "institution-profile", "my-institutions"].map((k) =>
+      ["institution-members", "institution-requests", "institution-overview", "institution-profile", "inst-teams", "inst-athletes", "my-institutions"].map((k) =>
         queryClient.invalidateQueries({ queryKey: k === "my-institutions" ? [k] : [k, id] }),
       ),
     );
@@ -257,7 +262,7 @@ function SettingsPanel({ institution, perms }: { institution: CurrentInstitution
       toast.error(error.message);
       return;
     }
-    toast.success(approve ? "Member approved" : "Request declined");
+    toast.success(approve ? "Request approved" : "Request declined");
     await refresh();
   }
 
@@ -335,16 +340,19 @@ function SettingsPanel({ institution, perms }: { institution: CurrentInstitution
           ) : (
             <ul className="space-y-3">
               {requests.data.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{r.full_name || r.email || "Unnamed account"}</p>
-                    {r.email && <p className="truncate text-xs text-muted-foreground">{r.email}</p>}
+                <li key={r.id} className="grid gap-2 rounded-xl border p-3">
+                  <div className="min-w-0">
+                    <p className="font-medium [overflow-wrap:anywhere]">{r.full_name || r.email || "Unnamed account"}</p>
+                    {r.email && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.email}</p>}
                     <p className="text-xs text-muted-foreground">
-                      Wants to join as {INSTITUTION_ROLE_LABEL[r.role as InstitutionRole] ?? r.role}
+                      Wants to join as {JOIN_REQUEST_ROLE_LABEL[r.role] ?? r.role}
+                      {r.role === "athlete" ? ". Declining removes them from your athlete list." : ""}
                     </p>
                   </div>
-                  <Button size="sm" onClick={() => review(r.id, true)}>Approve</Button>
-                  <Button size="sm" variant="outline" onClick={() => review(r.id, false)}>Decline</Button>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => review(r.id, true)}>Approve</Button>
+                    <Button size="sm" variant="outline" onClick={() => review(r.id, false)}>Decline</Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -357,37 +365,64 @@ function SettingsPanel({ institution, perms }: { institution: CurrentInstitution
         {members.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : (
-          <ul className="space-y-3">
-            {members.data?.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center gap-2">
-                <PhotoAvatar path={m.avatar_path} name={m.full_name} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{m.full_name || "Unnamed account"}</p>
-                  {m.email && <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
-                </div>
-                {perms.manageMembers ? (
-                  <select
-                    aria-label={`Role for ${m.full_name ?? "member"}`}
-                    value={m.status === "suspended" ? "suspended" : m.role}
-                    onChange={(e) =>
-                      e.target.value === "suspended"
-                        ? changeMember(m.user_id, m.role, "suspended")
-                        : changeMember(m.user_id, e.target.value, "active")
-                    }
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    <option value="school_admin">Administrator</option>
-                    <option value="coach">Coach</option>
-                    <option value="suspended">Suspended</option>
-                  </select>
+          <div className="space-y-5">
+            {groupMembers(members.data ?? []).map((g) => (
+              <div key={g.key}>
+                <h3 className="mb-2 flex items-center justify-between border-b pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {g.title}
+                  <span>{g.members.length}</span>
+                </h3>
+                {!g.members.length ? (
+                  <p className="text-sm text-muted-foreground">{g.empty}</p>
                 ) : (
-                  <Badge variant="secondary">
-                    {m.status === "suspended" ? "Suspended" : INSTITUTION_ROLE_LABEL[m.role as InstitutionRole] ?? m.role}
-                  </Badge>
+                  <ul className="space-y-3">
+                    {g.members.map((m) => {
+                      const teamNames = coached(m.user_id);
+                      return (
+                        <li key={m.user_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+                          <PhotoAvatar path={m.avatar_path} name={m.full_name} />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium [overflow-wrap:anywhere]">{m.full_name || "Unnamed account"}</p>
+                            {m.email && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{m.email}</p>}
+                            {(g.key === "coaches" || teamNames.length > 0) && (
+                              <p className="text-xs text-muted-foreground">
+                                {teamNames.length ? `Coaches ${teamNames.join(", ")}` : "No team assigned yet"}
+                              </p>
+                            )}
+                          </div>
+                          {perms.manageMembers ? (
+                            <select
+                              aria-label={`Role for ${m.full_name ?? "member"}`}
+                              value={m.status === "suspended" ? "suspended" : m.role}
+                              onChange={(e) =>
+                                e.target.value === "suspended"
+                                  ? changeMember(m.user_id, m.role, "suspended")
+                                  : changeMember(m.user_id, e.target.value, "active")
+                              }
+                              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                            >
+                              <option value="school_admin">Administrator</option>
+                              <option value="coach">Coach</option>
+                              <option value="suspended">Suspended</option>
+                            </select>
+                          ) : (
+                            <Badge variant="secondary">
+                              {m.status === "suspended" ? "Suspended" : INSTITUTION_ROLE_LABEL[m.role as InstitutionRole] ?? m.role}
+                            </Badge>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
-              </li>
+              </div>
             ))}
-          </ul>
+            {perms.manageTeams && (
+              <p className="text-xs text-muted-foreground">
+                Give a coach their athletes under Athletes &amp; teams → Teams and coaches. Suspending a coach releases their teams.
+              </p>
+            )}
+          </div>
         )}
       </div>
     </section>

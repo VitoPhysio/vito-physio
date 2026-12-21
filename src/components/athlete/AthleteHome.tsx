@@ -73,7 +73,17 @@ export function AthleteHome({
   const h = health.data;
   const v = viewer.data;
   const athlete = h?.athletes[0];
-  const schoolName = athlete?.schools?.name ?? null;
+  // Athletes cannot read institution records directly; this returns only their own institution's name.
+  const schools = useQuery({
+    queryKey: ["athlete-schools", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_athlete_schools");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const schoolName =
+    schools.data?.find((s) => s.athlete_id === athlete?.id)?.name ?? athlete?.schools?.name ?? null;
   const active = h?.active ?? [];
 
   async function openThread(other: string) {

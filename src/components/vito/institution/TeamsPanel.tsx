@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { institutionPermissions } from "@/lib/institution";
+import { assignableCoaches, institutionPermissions } from "@/lib/institution";
 import { fullName, instRpc, LoadError, Loading, Panel, selectCls, useInstitutionAthletes, useMembers, useTeams, type InstTeam } from "./shared";
 
 export function TeamsPanel({ school, perms }: { school: string; perms: ReturnType<typeof institutionPermissions> }) {
@@ -63,7 +63,7 @@ function TeamDialog({ school, team, onClose }: { school: string; team: InstTeam 
   const [picked, setPicked] = useState<Set<string>>(new Set(team?.athlete_ids ?? []));
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  const coaches = members.filter((m) => m.status === "active");
+  const coaches = assignableCoaches(members, team?.coach_id);
   async function save() {
     if (!f.name.trim()) return void toast.error("Enter a team name.");
     setBusy(true);
@@ -98,6 +98,11 @@ function TeamDialog({ school, team, onClose }: { school: string; team: InstTeam 
               <option value="">No coach</option>
               {coaches.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name ?? "Member"}{m.role === "school_admin" ? " (admin)" : ""}</option>)}
             </select>
+            {!coaches.length && (
+              <span className="text-xs font-normal text-muted-foreground">
+                No coaches yet. In Institution settings, approve a coach request or set a member's role to Coach.
+              </span>
+            )}
           </Label>
           <div className="grid gap-1">
             <Label>Athletes ({picked.size})</Label>

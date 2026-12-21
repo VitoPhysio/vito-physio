@@ -3051,6 +3051,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      my_athlete_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          athlete_id: string
+          logo_path: string
+          name: string
+          school_id: string
+          school_type: string
+        }[]
+      }
       my_institutions: {
         Args: Record<PropertyKey, never>
         Returns: {

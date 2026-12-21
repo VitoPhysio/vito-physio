@@ -1,0 +1,20 @@
+name: Keep database active
+
+# Supabase pauses a free project after a week without requests.
+# This reads the public organisation list once a day so the database stays awake.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the public organisation list
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            -X POST "https://braetdfvznctpncwxvdk.supabase.co/rest/v1/rpc/list_public_organisations" \
+            -H "apikey: sb_publishable_OMAZn4mDfZ-rrb5w5NpP-w_SgMAufVe" \
+            -H "Content-Type: application/json" \
+            -d '{}' -o /dev/null
