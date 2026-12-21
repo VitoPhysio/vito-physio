@@ -1,9 +1,17 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import logo from "@/assets/vito-logo.png";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Building2, UserRound, Stethoscope, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  HeartHandshake,
+  ShieldCheck,
+  Stethoscope,
+  Trophy,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CountryPhoneInput } from "@/components/ui/country-phone-input";
@@ -55,7 +63,6 @@ export const Route = createFileRoute("/register")({
 });
 function RegisterPage() {
   const search = Route.useSearch();
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("organisation");
   const [stage, setStage] = useState<0 | 1 | 2>(0);
   const [registerRole, setRegisterRole] = useState<RegisterRole>("athlete");
@@ -285,45 +292,8 @@ function RegisterPage() {
               <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
                 Enter your details
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-muted-foreground">
-                Start with one choice. The next details will stay focused and easy to complete.
-              </p>
             </div>
-            <div className="hidden">
-              {(
-                [
-                  ["organisation", "Team / club", Building2],
-                  ["athlete", "Athlete", UserRound],
-                  ["consult", "Sports lover", Stethoscope],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <Button
-                  key={value}
-                  type="button"
-                  className="h-auto min-h-16 whitespace-normal px-2 text-center text-xs sm:text-sm"
-                  variant={mode === value ? "default" : "outline"}
-                  onClick={() => {
-                    setMode(value);
-                    setStep(1);
-                    setResult("");
-                    setError("");
-                  }}
-                >
-                  <Icon className="mr-1 size-4 shrink-0" />
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <div className="mt-7 flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
-              <span className={step === 1 ? "text-primary" : "text-muted-foreground"}>
-                1. Your path
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className={step === 2 ? "text-primary" : "text-muted-foreground"}>
-                2. Your details
-              </span>
-            </div>
-            <form onSubmit={submit} className="mt-5 grid gap-5">
+            <form onSubmit={submit} className="mx-auto mt-5 grid w-full max-w-md gap-5">
               <div hidden={step !== 1} className="grid gap-5">
                 {mode === "generic" ? (
                   <Field label="Full name" name="name" required />
@@ -576,7 +546,7 @@ function RegisterPage() {
               )}
               {step === 1 ? (
                 <Button type="button" className="w-full" onClick={() => setStep(2)}>
-                  Continue to your details <span className="ml-2">→</span>
+                  Continue <span className="ml-2">→</span>
                 </Button>
               ) : (
                 <Button type="submit" className="w-full" disabled={busy}>

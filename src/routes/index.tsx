@@ -177,15 +177,6 @@ function Index() {
 }
 
 function WelcomeScreen() {
-  const entryOptions = [
-    { label: "Athlete", icon: Activity },
-    { label: "Team or club", icon: UsersRound },
-    { label: "Parent / guardian", icon: HeartHandshake },
-    { label: "Coach", icon: Trophy },
-    { label: "Clinician", icon: Stethoscope },
-    { label: "Admin", icon: ShieldCheck },
-  ];
-
   return (
     <main className="vito-welcome relative isolate mx-auto flex h-[100svh] min-h-[640px] w-full max-w-[480px] flex-col overflow-hidden bg-[#061b13] text-white shadow-2xl">
       <div className="pointer-events-none absolute -right-24 top-[18%] h-px w-[135%] rotate-[-16deg] bg-[#7d26e8]/55" />
@@ -226,20 +217,6 @@ function WelcomeScreen() {
           <p className="vito-display mx-auto mt-5 max-w-[310px] text-[1.05rem] font-medium leading-[1.18] tracking-[-0.02em] text-white/75">
             Your home for sport, movement, performance and recovery.
           </p>
-
-          <div className="mt-7 grid grid-cols-3 gap-2" aria-label="Who can join VITO Physio">
-            {entryOptions.map(({ label, icon: Icon }) => (
-              <div
-                key={label}
-                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] px-2 py-3 text-center"
-              >
-                <Icon className="size-5 text-[#c58bff]" strokeWidth={1.8} aria-hidden="true" />
-                <span className="vito-display text-[0.72rem] font-medium leading-tight text-white/75">
-                  {label}
-                </span>
-              </div>
-            ))}
-          </div>
 
           <Link
             to="/register"
