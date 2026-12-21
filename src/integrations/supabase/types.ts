@@ -831,6 +831,7 @@ export type Database = {
           scheduled_at: string | null
           status: string
           updated_at: string
+          whatsapp_updates_opt_in: boolean
         }
         ComputedFields: never
         Insert: {
@@ -852,6 +853,7 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
+          whatsapp_updates_opt_in?: boolean
         }
         Update: {
           accepted_mode?: string | null
@@ -872,6 +874,7 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
+          whatsapp_updates_opt_in?: boolean
         }
         Relationships: [
           {

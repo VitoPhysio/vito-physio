@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "number" | "datetime-local" | "select";
+  type?: "text" | "textarea" | "date" | "number" | "datetime-local" | "select" | "tel";
   required?: boolean;
   options?: { value: string; label: string }[];
   full?: boolean;
@@ -78,6 +79,13 @@ export function SimpleForm({
                   </option>
                 ))}
               </select>
+            ) : f.type === "tel" ? (
+              <CountryPhoneInput
+                id={f.name}
+                value={v}
+                onChange={set}
+                required={f.required ?? false}
+              />
             ) : (
               <Input
                 id={f.name}

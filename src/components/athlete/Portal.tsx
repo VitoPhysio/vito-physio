@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { CareRequests } from "@/components/vito/CareRequests";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -281,12 +282,10 @@ export function AthletePortal({
               </div>
               <div>
                 <Label htmlFor="profile-phone">Phone</Label>
-                <Input
+                <CountryPhoneInput
                   id="profile-phone"
                   name="phone"
-                  maxLength={40}
                   defaultValue={profileAthlete?.phone ?? ""}
-                  className="mt-1"
                 />
               </div>
               <div>

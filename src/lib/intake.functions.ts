@@ -93,6 +93,12 @@ export const requestConsultation = createServerFn({ method: "POST" })
           .enum(["physical", "phone", "google_meet", "whatsapp_call"])
           .default("physical"),
         preferred_details: z.string().trim().max(500).optional().default(""),
+        whatsapp_updates_opt_in: z.boolean().default(false),
+      })
+      .superRefine((data, ctx) => {
+        if (data.whatsapp_updates_opt_in && !data.phone) {
+          ctx.addIssue({ code: "custom", path: ["phone"], message: "Add a WhatsApp number to receive updates." });
+        }
       })
       .parse(input),
   )
@@ -108,6 +114,7 @@ export const requestConsultation = createServerFn({ method: "POST" })
         message: data.message,
         preferred_mode: data.preferred_mode,
         preferred_details: data.preferred_details || null,
+        whatsapp_updates_opt_in: data.whatsapp_updates_opt_in,
       })
       .select("id")
       .single();

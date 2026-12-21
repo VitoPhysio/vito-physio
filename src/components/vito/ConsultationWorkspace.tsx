@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +23,7 @@ import { selectClass } from "@/components/vito/SimpleForm";
 import { emailConsultationConfirmation } from "@/lib/consultation.functions";
 import { googleMeetLink } from "@/lib/consultation-meetings";
 import { CONSULTATION_STAGES, consultationStatusLabel, type ConsultationStatus } from "@/lib/consultation-lifecycle";
+import { consultationWhatsAppLink } from "@/lib/consultation-whatsapp";
 
 export type ConsultationMode = "physical" | "phone" | "google_meet" | "whatsapp_call";
 const MODES: { value: ConsultationMode; label: string }[] = [
@@ -102,7 +104,7 @@ export function ConsultationWorkspace({
       const { data, error } = await supabase
         .from("consultation_requests")
         .select(
-          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, assigned_to, claimed_at, accepted_mode, scheduled_at, meeting_details, completed_at, requester_user_id",
+          "id, contact_name, email, phone, whatsapp_updates_opt_in, organisation_type, message, status, created_at, preferred_mode, preferred_details, assigned_to, claimed_at, accepted_mode, scheduled_at, meeting_details, completed_at, requester_user_id",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -122,6 +124,12 @@ export function ConsultationWorkspace({
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["consultation-requests"] });
     void qc.invalidateQueries({ queryKey: ["notifications"] });
+  };
+  const remindManualWhatsApp = (id: string) => {
+    const request = rows.find((item) => item.id === id);
+    if (request?.whatsapp_updates_opt_in && request.phone) {
+      toast.info("WhatsApp update is ready on the request card. Open it and tap Send in WhatsApp.");
+    }
   };
   useEffect(() => {
     const channel = supabase.channel(`consultations-staff-${userId}`)
@@ -158,6 +166,7 @@ export function ConsultationWorkspace({
       );
     toast.success("Consultation assigned to you. Other clinicians can no longer work on it.");
     refresh();
+    remindManualWhatsApp(id);
   }
   async function confirm(row: (typeof rows)[number]) {
     const accepted =
@@ -198,6 +207,7 @@ export function ConsultationWorkspace({
         "Meeting confirmed in the workspace, but the email attempt failed unexpectedly. The requester can still see the details in their dashboard.",
       );
     }
+    remindManualWhatsApp(row.id);
     refresh();
   }
   async function finish(id: string) {
@@ -205,12 +215,14 @@ export function ConsultationWorkspace({
     if (error) return void toast.error(error.message);
     toast.success("Consultation recorded as successfully completed.");
     refresh();
+    remindManualWhatsApp(id);
   }
   async function close(id: string) {
     const { error } = await supabase.rpc("close_consultation_request", { _id: id });
     if (error) return void toast.error(error.message);
     toast.success("Request closed.");
     refresh();
+    remindManualWhatsApp(id);
   }
   async function messageRequester(requestId: string) {
     const { data, error } = await supabase.rpc("open_consultation_conversation", { _id: requestId });
@@ -269,6 +281,17 @@ export function ConsultationWorkspace({
             const isNew = row.status === "new";
             const active = row.status === "in_progress" || row.status === "confirmed";
             const Icon = modeIcon(row.accepted_mode ?? row.preferred_mode);
+            const whatsappLink = row.phone && row.whatsapp_updates_opt_in
+              ? consultationWhatsAppLink({
+                  contactName: row.contact_name,
+                  phone: row.phone,
+                  clinicianName: row.assigned_to ? (query.data?.people.get(row.assigned_to) ?? "VITO clinician") : "VITO clinician",
+                  status: row.status,
+                  acceptedMode: row.accepted_mode,
+                  scheduledAt: row.scheduled_at,
+                  meetingDetails: row.meeting_details,
+                })
+              : null;
             return (
               <li
                 id={`consultation-${row.id}`}
@@ -295,6 +318,13 @@ export function ConsultationWorkspace({
                         onClick={() => void messageRequester(row.id)}
                       >
                         Message requester
+                      </Button>
+                    )}
+                    {isMine && whatsappLink && (
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={whatsappLink} target="_blank" rel="noreferrer">
+                          <MessageCircle className="mr-1 size-4" /> Prepare WhatsApp message
+                        </a>
                       </Button>
                     )}
                     {isNew && (
@@ -414,21 +444,32 @@ export function ConsultationWorkspace({
                               ? "WhatsApp number to share"
                               : "Phone number for the call"}
                       </Label>
-                      <Input
-                        id={`details-${row.id}`}
-                        maxLength={500}
-                        className="mt-1"
-                        placeholder={
-                          (mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) ===
-                          "google_meet"
-                            ? "https://meet.google.com/abc-defg-hij"
-                            : "Add the confirmed location or contact details"
-                        }
-                        value={details[row.id] ?? row.meeting_details ?? ""}
-                        onChange={(event) =>
-                          setDetails({ ...details, [row.id]: event.target.value })
-                        }
-                      />
+                      {((mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) === "phone" ||
+                        (mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) ===
+                          "whatsapp_call") ? (
+                        <CountryPhoneInput
+                          id={`details-${row.id}`}
+                          className="mt-1"
+                          value={details[row.id] ?? row.meeting_details ?? ""}
+                          onChange={(value) => setDetails({ ...details, [row.id]: value })}
+                        />
+                      ) : (
+                        <Input
+                          id={`details-${row.id}`}
+                          maxLength={500}
+                          className="mt-1"
+                          placeholder={
+                            (mode[row.id] ?? row.accepted_mode ?? row.preferred_mode) ===
+                            "google_meet"
+                              ? "https://meet.google.com/abc-defg-hij"
+                              : "Add the confirmed location or contact details"
+                          }
+                          value={details[row.id] ?? row.meeting_details ?? ""}
+                          onChange={(event) =>
+                            setDetails({ ...details, [row.id]: event.target.value })
+                          }
+                        />
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => void confirm(row)}>
@@ -481,7 +522,7 @@ export function useAthleteConsultations(userId: string) {
       const { data, error } = await supabase
         .from("consultation_requests")
         .select(
-          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at, assigned_to, claimed_at",
+          "id, contact_name, email, phone, whatsapp_updates_opt_in, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at, assigned_to, claimed_at",
         )
         .eq("requester_user_id", userId)
         .order("created_at", { ascending: false })
@@ -501,6 +542,7 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
   const [showForm, setShowForm] = useState(false);
   const [preferredMode, setPreferredMode] = useState<ConsultationMode>("physical");
   const [phone, setPhone] = useState("");
+  const [whatsappUpdatesOptIn, setWhatsappUpdatesOptIn] = useState(false);
   const [preferredDetails, setPreferredDetails] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -529,6 +571,8 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
       return void toast.error(
         "Add the number where VITO can reach you for the selected call mode.",
       );
+    if (whatsappUpdatesOptIn && !phone.trim())
+      return void toast.error("Add a WhatsApp number before opting in to consultation updates.");
     if (preferredMode === "physical" && !preferredDetails.trim())
       return void toast.error("Add a preferred location or access details.");
     setBusy(true);
@@ -538,6 +582,7 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
         contact_name: contactName || user.email || "Athlete",
         email: user.email ?? "",
         phone: phone.trim() || null,
+        whatsapp_updates_opt_in: whatsappUpdatesOptIn,
         organisation_type: "individual",
         message: message.trim(),
         preferred_mode: preferredMode,
@@ -547,6 +592,7 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
       toast.success("Consultation request sent to the VITO team.");
       setMessage("");
       setPhone("");
+      setWhatsappUpdatesOptIn(false);
       setPreferredDetails("");
       setPreferredMode("physical");
       setShowForm(false);
@@ -595,17 +641,22 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
                 Phone / WhatsApp number
                 {(preferredMode === "phone" || preferredMode === "whatsapp_call") && " *"}
               </Label>
-              <Input
+              <CountryPhoneInput
                 id="athlete-consult-phone"
-                type="tel"
-                className="mt-1"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                maxLength={40}
-                placeholder="e.g. +254 700 000 000"
+                onChange={setPhone}
               />
             </div>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={whatsappUpdatesOptIn}
+              onChange={(event) => setWhatsappUpdatesOptIn(event.target.checked)}
+              className="mt-1"
+            />
+            <span>I agree to receive consultation status and meeting updates on WhatsApp at this number.</span>
+          </label>
           <div>
             <Label htmlFor="athlete-consult-details">
               {preferredMode === "physical"
