@@ -15,6 +15,10 @@ import {
   MessageCircle,
   Menu,
   ShieldCheck,
+  Trophy,
+  UsersRound,
+  HeartHandshake,
+  Stethoscope,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScrollVisibility } from "@/hooks/use-scroll-visibility";
@@ -173,63 +177,90 @@ function Index() {
 }
 
 function WelcomeScreen() {
-  return (
-    <main className="vito-welcome relative isolate mx-auto h-[100svh] min-h-[640px] w-full max-w-[480px] overflow-hidden bg-[#041a11] text-white shadow-2xl">
-      <div className="pointer-events-none absolute -right-28 top-[13%] h-24 w-[150%] rotate-[-18deg] rounded-full border-[14px] border-[#7d26e8]/90" />
-      <div className="pointer-events-none absolute -right-24 top-[21%] h-5 w-[135%] rotate-[-18deg] rounded-full bg-[#ff7800] shadow-[0_0_30px_rgba(255,120,0,0.35)]" />
-      <div className="pointer-events-none absolute -left-24 bottom-[7%] h-16 w-[125%] rotate-[-12deg] rounded-full border-[10px] border-[#7d26e8]/80" />
-      <div className="pointer-events-none absolute -left-20 bottom-[3%] h-3 w-[120%] rotate-[-12deg] rounded-full bg-[#ff7800]" />
-      <div className="pointer-events-none absolute right-[-12%] top-[32%] size-56 rounded-full bg-[#7d26e8]/12 blur-3xl" />
+  const entryOptions = [
+    { label: "Athlete", icon: Activity },
+    { label: "Team or club", icon: UsersRound },
+    { label: "Parent / guardian", icon: HeartHandshake },
+    { label: "Coach", icon: Trophy },
+    { label: "Clinician", icon: Stethoscope },
+    { label: "Admin", icon: ShieldCheck },
+  ];
 
-      <div className="relative z-10 flex h-full flex-col px-6 pb-6 pt-5 sm:px-8">
+  return (
+    <main className="vito-welcome relative isolate mx-auto flex h-[100svh] min-h-[640px] w-full max-w-[480px] flex-col overflow-hidden bg-[#061b13] text-white shadow-2xl">
+      <div className="pointer-events-none absolute -right-24 top-[18%] h-px w-[135%] rotate-[-16deg] bg-[#7d26e8]/55" />
+      <div className="pointer-events-none absolute -left-24 bottom-[13%] h-px w-[135%] rotate-[-16deg] bg-[#ff7800]/55" />
+
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-6 pb-7 pt-5 sm:px-8">
         <header className="flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="VITO Physio home"
             className="flex min-w-0 items-center gap-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7800]"
           >
-            <img src={logo} alt="" className="size-11 shrink-0 object-contain" />
-            <span className="vito-wordmark whitespace-nowrap text-[1.55rem] font-bold leading-none tracking-[-0.055em]">
+            <img src={logo} alt="" className="size-10 shrink-0 object-contain" />
+            <span className="vito-wordmark whitespace-nowrap text-[1.4rem] font-bold leading-none tracking-[-0.055em]">
               <span className="text-white">VITO</span>{" "}
               <span className="text-[#c58bff]">Physio</span>
             </span>
           </Link>
           <Link
             to="/auth"
-            className="shrink-0 rounded-full bg-[#ff7800] px-4 py-3 text-[0.92rem] font-semibold tracking-[-0.03em] text-white shadow-[0_10px_28px_rgba(255,120,0,0.28)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="vito-display shrink-0 rounded-full border border-[#ff7800]/70 px-4 py-2.5 text-[0.9rem] font-semibold text-white transition hover:bg-[#ff7800] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Log in <span className="ml-1 text-lg leading-none">↗</span>
+            Log in <span className="ml-1">↗</span>
           </Link>
         </header>
 
-        <section className="mt-auto">
-          <p className="mb-4 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#ff7800]">
-            Sports physiotherapy, connected
+        <section className="mx-auto my-auto w-full max-w-[390px] text-center">
+          <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl border border-white/15 bg-white/[0.04] text-[#c58bff]">
+            <Trophy className="size-7" strokeWidth={1.8} aria-hidden="true" />
+          </div>
+          <p className="vito-display text-sm font-medium tracking-[0.08em] text-[#ff9b4b]">
+            SPORTS HEALTH CARE
           </p>
-          <h1 className="vito-display max-w-[440px] text-[clamp(3.55rem,15vw,5.5rem)] font-bold leading-[0.88] tracking-[-0.06em]">
-            <span className="block text-white">Your game.</span>
-            <span className="block text-[#9b39ff]">Your recovery.</span>
-            <span className="block text-white">Your progress.</span>
+          <h1 className="vito-display mt-3 text-[clamp(2.65rem,12vw,4.25rem)] font-bold leading-[0.92] tracking-[-0.055em]">
+            <span className="block text-white">Welcome to</span>
+            <span className="block text-[#b04cff]">VITO Physio</span>
           </h1>
-          <p className="vito-display mt-5 max-w-[340px] text-[1.08rem] font-medium leading-[1.08] tracking-[-0.025em] text-white/85">
-            One connected platform for athletes and teams.
+          <p className="vito-display mx-auto mt-5 max-w-[310px] text-[1.05rem] font-medium leading-[1.18] tracking-[-0.02em] text-white/75">
+            Your home for sport, movement, performance and recovery.
           </p>
+
+          <div className="mt-7 grid grid-cols-3 gap-2" aria-label="Who can join VITO Physio">
+            {entryOptions.map(({ label, icon: Icon }) => (
+              <div
+                key={label}
+                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.035] px-2 py-3 text-center"
+              >
+                <Icon className="size-5 text-[#c58bff]" strokeWidth={1.8} aria-hidden="true" />
+                <span className="vito-display text-[0.72rem] font-medium leading-tight text-white/75">
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
+
           <Link
             to="/register"
-            className="vito-display mt-6 flex min-h-14 w-full items-center justify-center rounded-full bg-[#ff7800] px-6 text-[1.25rem] font-semibold tracking-[-0.035em] text-white shadow-[0_14px_32px_rgba(255,120,0,0.3)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="vito-display mt-7 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#ff7800] px-6 text-[1.2rem] font-semibold tracking-[-0.025em] text-white shadow-[0_10px_24px_rgba(255,120,0,0.2)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Get Started <span className="ml-3 text-[1.7rem] leading-none">→</span>
+            Get Started <span className="ml-3 text-[1.5rem] leading-none">→</span>
           </Link>
-          <p className="vito-display mt-4 text-center text-[0.88rem] font-medium tracking-[-0.02em] text-white/78">
-            Already have an account?{" "}
-            <Link
-              to="/auth"
-              className="font-semibold text-[#c58bff] underline decoration-[#c58bff]/40 underline-offset-4 hover:text-white"
-            >
-              Log in
-            </Link>
+          <p className="vito-display mt-4 text-[0.84rem] font-medium text-white/60">
+            Choose your path next — athlete, team, club, or consultation.
           </p>
         </section>
+
+        <p className="vito-display pt-5 text-center text-[0.82rem] font-medium text-white/60">
+          Already registered?{" "}
+          <Link
+            to="/auth"
+            className="font-semibold text-[#c58bff] underline underline-offset-4 hover:text-white"
+          >
+            Sign in
+          </Link>
+        </p>
       </div>
     </main>
   );
