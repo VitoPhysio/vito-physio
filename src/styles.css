@@ -290,3 +290,15 @@
     display: none;
   }
 }
+
+@layer utilities {
+  .vito-display {
+    font-family: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", ui-rounded, sans-serif;
+    font-synthesis: none;
+  }
+
+  .vito-welcome a,
+  .vito-welcome button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
