@@ -34,3 +34,4 @@
 
 - Athlete care screens reuse the shared care-request destination rules and clinical data, with their own tabbed presentation. Why: modernize access without duplicating records or staff workflows.
 - The athlete phone app lives in expo/ as its own install, separate from the Capacitor Android download, and reuses the existing Supabase accounts under signed-in access rules without adding website routes or schema. Why: the site, data and current APK must stay untouched.
+- Reads from the private photo bucket pass the can_view_photo storage policy (referenced, viewer-permitted paths, plus a short window after upload); never widen it to all signed-in users. Why: athlete photos must follow athlete access rules.

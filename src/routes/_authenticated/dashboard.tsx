@@ -60,6 +60,16 @@ function Dashboard() {
       ]);
       const role = roles?.[0]?.role ?? "athlete";
       const staff = STAFF.includes(role);
+      const clinician = role === "clinical_professional" || role === "clinical_supervisor";
+      const category = clinician
+        ? ((
+            await supabase
+              .from("community_profiles")
+              .select("professional_category")
+              .eq("user_id", user.id)
+              .maybeSingle()
+          ).data?.professional_category ?? null)
+        : null;
       const count = async (t: "athletes" | "injuries" | "referrals", f?: [string, string]) => {
         let q = supabase.from(t).select("id", { count: "exact", head: true });
         if (f) q = q.eq(f[0], f[1]);
@@ -115,6 +125,7 @@ function Dashboard() {
         name: profile?.full_name ?? user.email,
         role,
         staff,
+        needsCategory: clinician && !category,
         stats,
         recent: recent.data ?? [],
         partners: partners.data ?? [],
@@ -201,6 +212,33 @@ function Dashboard() {
               : []),
           ]}
         />
+        {!data.staff && (
+          <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4">
+            <div className="min-w-0">
+              <h2 className="font-semibold">Institution workspace</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Athletes, teams, injuries, requests and messages for your institution.
+              </p>
+            </div>
+            <Button asChild size="sm" className="shrink-0">
+              <Link to="/workspace">Open workspace</Link>
+            </Button>
+          </section>
+        )}
+        {data.needsCategory && (
+          <section className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
+            <div className="min-w-0">
+              <h2 className="font-semibold">Choose your professional category</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Institutions search for professionals by category. Until you choose yours, they
+                cannot find you or send you referrals.
+              </p>
+            </div>
+            <Button asChild size="sm" className="shrink-0">
+              <Link to="/profile">Choose category</Link>
+            </Button>
+          </section>
+        )}
         {(section === "overview" || section === "cases") && data.staff && (
           <Button asChild size="lg" className="w-full sm:w-auto">
             <Link to="/cases">Go to case workspace</Link>

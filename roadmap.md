@@ -92,3 +92,10 @@
 - [x] Accept only Google Meet links (no calendar links) when confirming a meeting; no pre-written meeting text.
 - [x] Show scheduled consultation meetings on the athlete dashboard (Overview and Schedule).
 - [ ] Verify confirming a meeting signed in as a clinician and seeing it as the athlete. Blocked: no signed-in test session.
+
+## Dashboard links and security audit
+- [x] Upload institution administrator/coach separation, athlete institution name and the daily database wake-up to GitHub main.
+- [x] Limit photo storage so athlete photos follow athlete access rules.
+- [x] Remind clinicians without a professional category on their dashboard; link coaches and administrators to the institution workspace.
+- [ ] Verify photos, the category reminder and institution settings while signed in. Blocked: no signed-in test session.
+- [ ] Turn on leaked-password protection. Waits on the owner (Supabase sign-in settings).

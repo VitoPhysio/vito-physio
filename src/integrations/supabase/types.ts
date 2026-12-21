@@ -2555,6 +2555,10 @@ export type Database = {
         Args: { _owner: string; _viewer: string }
         Returns: boolean
       }
+      can_view_photo: {
+        Args: { _created: string; _name: string }
+        Returns: boolean
+      }
       can_write_blog: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_consultation_request: { Args: { _id: string }; Returns: boolean }
       close_consultation_request: { Args: { _id: string }; Returns: boolean }
