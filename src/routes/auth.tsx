@@ -49,6 +49,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState(false);
+  const [signInStep, setSignInStep] = useState(1);
   const [surname, setSurname] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const orgs = useQuery({ queryKey: ["org-list"], queryFn: () => listOrganisations() });
@@ -99,7 +100,10 @@ function AuthPage() {
       const fd = new FormData(e.currentTarget as HTMLFormElement);
       const file = fd.get("photo") as File | null;
       const g = (k: string) => String(fd.get(k) ?? "").trim();
-      const category = role === "clinical_professional" ? professionalCategoryInput.safeParse(g("professional_category")) : null;
+      const category =
+        role === "clinical_professional"
+          ? professionalCategoryInput.safeParse(g("professional_category"))
+          : null;
       if (category && !category.success) {
         setMsg({ kind: "err", text: "Choose your professional category." });
         setBusy(false);
@@ -175,6 +179,7 @@ function AuthPage() {
           : await signInWithIdentifier({ data: { identifier: identifier.trim(), password } });
         if ("needsPassword" in session) {
           setSetup(true);
+          setSignInStep(2);
           setPassword("");
           setMsg({
             kind: "ok",
@@ -212,13 +217,19 @@ function AuthPage() {
         <div className="mb-5 grid grid-cols-2 gap-2">
           <Button
             variant={mode === "signin" ? "default" : "outline"}
-            onClick={() => setMode("signin")}
+            onClick={() => {
+              setMode("signin");
+              setSignInStep(1);
+            }}
           >
             Sign in
           </Button>
           <Button
             variant={mode === "signup" ? "default" : "outline"}
-            onClick={() => setMode("signup")}
+            onClick={() => {
+              setMode("signup");
+              setSignInStep(1);
+            }}
           >
             Create account
           </Button>
@@ -237,7 +248,13 @@ function AuthPage() {
                       variant={role === c.value ? "default" : "outline"}
                       onClick={() => {
                         if (c.value.startsWith("school_admin")) {
-                          void navigate({ to: "/register", search: { category: c.value.includes(":club") ? "club" : "school", institution: "" } });
+                          void navigate({
+                            to: "/register",
+                            search: {
+                              category: c.value.includes(":club") ? "club" : "school",
+                              institution: "",
+                            },
+                          });
                           return;
                         }
                         setRole(c.value);
@@ -262,9 +279,21 @@ function AuthPage() {
               {role === "clinical_professional" && (
                 <div className="space-y-1">
                   <Label htmlFor="professional_category">Professional category</Label>
-                  <select id="professional_category" name="professional_category" className={selectClass} defaultValue="" required>
-                    <option value="" disabled>Choose your professional category</option>
-                    {PROFESSIONAL_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+                  <select
+                    id="professional_category"
+                    name="professional_category"
+                    className={selectClass}
+                    defaultValue=""
+                    required
+                  >
+                    <option value="" disabled>
+                      Choose your professional category
+                    </option>
+                    {PROFESSIONAL_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
@@ -337,17 +366,19 @@ function AuthPage() {
               autoComplete="username"
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="pw">Password</Label>
-            <PasswordInput
-              id="pw"
-              required
-              minLength={mode === "signup" || setup ? 8 : 1}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "signup" || setup ? "new-password" : "current-password"}
-            />
-          </div>
+          {(mode === "signup" || signInStep >= 2) && (
+            <div className="space-y-1">
+              <Label htmlFor="pw">Password</Label>
+              <PasswordInput
+                id="pw"
+                required
+                minLength={mode === "signup" || setup ? 8 : 1}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "signup" || setup ? "new-password" : "current-password"}
+              />
+            </div>
+          )}
           {mode === "signin" && setup && (
             <div className="space-y-1">
               <Label htmlFor="surname">Surname</Label>
@@ -394,9 +425,26 @@ function AuthPage() {
               {msg.text}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
-          </Button>
+          {mode === "signin" && signInStep === 1 ? (
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                if (!identifier.trim()) {
+                  setMsg({ kind: "err", text: "Enter your email or athlete ID to continue." });
+                  return;
+                }
+                setMsg(null);
+                setSignInStep(2);
+              }}
+            >
+              Continue
+            </Button>
+          ) : (
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+            </Button>
+          )}
         </form>
       </div>
     </div>
