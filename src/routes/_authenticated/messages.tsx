@@ -40,6 +40,8 @@ import { Button } from "@/components/ui/button";
 import { ChatPhotoViewer } from "@/components/vito/ChatPhotoViewer";
 import { isAttachmentOnly } from "@/lib/chat-media";
 import { isWorkspaceThread } from "@/lib/workspace-messaging";
+import { MeetingDetails, modeLabel } from "@/components/vito/ConsultationWorkspace";
+import { consultationStatusLabel } from "@/lib/consultation-lifecycle";
 import { notificationActionSearch } from "@/lib/notification-actions";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useMessageGesture } from "@/hooks/use-message-gesture";
@@ -116,6 +118,7 @@ type Message = {
   attachment_content_type: string | null;
   attachment_size: number | null;
   attachment_url?: string | null;
+  consultation_request_id?: string | null;
   reply_to: QuotedMessage | null;
   reactions: Reaction[];
 };
@@ -798,12 +801,42 @@ function ChatView({
   const [forwardSearch, setForwardSearch] = useState("");
   const [forwardBusy, setForwardBusy] = useState(false);
   const forwardUsers = useQuery({ queryKey: ["messaging-users", userId], queryFn: loadMessagingUsers, enabled: Boolean(forwarding), staleTime: 60_000 });
+  const queryClient = useQueryClient();
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const historyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const messageRefs = useRef(new Map<string, HTMLDivElement>());
   const profilePhotoUserId = conversation.otherProfiles[0]?.id ?? conversation.otherUserId;
+  const consultationIds = [...new Set(conversation.messages.flatMap((message) => message.consultation_request_id ? [message.consultation_request_id] : []))];
+  const consultationCards = useQuery({
+    queryKey: ["consultation-chat-cards", conversation.id, consultationIds],
+    enabled: consultationIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("consultation_requests")
+        .select("id, requester_user_id, assigned_to, status, contact_name, message, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at")
+        .in("id", consultationIds);
+      if (error) throw error;
+      const assigned = [...new Set((data ?? []).flatMap((row) => row.assigned_to ? [row.assigned_to] : []))];
+      const names = assigned.length ? await supabase.rpc("get_sender_names", { _ids: assigned }) : { data: [], error: null };
+      if (names.error) throw names.error;
+      return { rows: data ?? [], names: new Map((names.data ?? []).map((person) => [person.id, person.full_name ?? "VITO clinician"])) };
+    },
+    staleTime: 5_000,
+  });
+  const consultationIdsKey = consultationIds.join(",");
+  useEffect(() => {
+    if (!consultationIdsKey) return;
+    let channel = supabase.channel(`consultation-card-${conversation.id}`);
+    for (const id of consultationIdsKey.split(",").filter(Boolean)) {
+      channel = channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "consultation_requests", filter: `id=eq.${id}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ["consultation-chat-cards", conversation.id] });
+      });
+    }
+    channel.subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [consultationIdsKey, conversation.id, queryClient]);
 
   useEffect(() => {
     if (!focusReply) return;
@@ -1156,6 +1189,8 @@ function ChatView({
                     onJumpTo={jumpToMessage}
                     onToggleReaction={(emoji) => void toggleReaction(message, emoji)}
                     onOpenPhoto={() => setViewingPhoto(message)}
+                    consultation={consultationCards.data?.rows.find((row) => row.id === message.consultation_request_id)}
+                    clinicianName={consultationCards.data?.names.get(consultationCards.data.rows.find((row) => row.id === message.consultation_request_id)?.assigned_to ?? "")}
                   />
                 </div>
               );
@@ -1305,6 +1340,62 @@ function ChatView({
   );
 }
 
+function ConsultationChatCard({
+  consultation,
+  clinicianName,
+  userId,
+}: {
+  consultation: {
+    id: string;
+    requester_user_id: string | null;
+    assigned_to: string | null;
+    status: string;
+    contact_name: string;
+    message: string;
+    preferred_mode: string;
+    preferred_details: string | null;
+    accepted_mode: string | null;
+    scheduled_at: string | null;
+    meeting_details: string | null;
+    completed_at: string | null;
+  };
+  clinicianName?: string | undefined;
+  userId: string;
+}) {
+  const isClinician = consultation.assigned_to === userId;
+  const href = isClinician
+    ? `/dashboard?section=consultations&request=${consultation.id}`
+    : `/dashboard?section=requests&consultation=${consultation.id}`;
+  return (
+    <section className="my-1 w-full min-w-[min(17rem,75vw)] max-w-md overflow-hidden rounded-xl border border-primary/20 bg-background text-foreground shadow-sm" aria-label="Consultation request card">
+      <div className="flex items-start justify-between gap-3 bg-primary/5 px-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Consultation</p>
+          <p className="mt-0.5 truncate text-sm font-bold">{consultationStatusLabel(consultation.status, true)}</p>
+        </div>
+        <span className="rounded-full border bg-background px-2 py-1 text-[10px] font-semibold">{modeLabel(consultation.accepted_mode ?? consultation.preferred_mode)}</span>
+      </div>
+      <div className="space-y-2.5 p-3 text-xs">
+        <div>
+          <p className="font-semibold">{clinicianName ? `Clinician · ${clinicianName}` : "Awaiting clinician assignment"}</p>
+          <p className="mt-0.5 text-muted-foreground">Preferred · {modeLabel(consultation.preferred_mode)}</p>
+        </div>
+        <p className="line-clamp-3 whitespace-pre-wrap break-words text-muted-foreground">{consultation.message}</p>
+        {consultation.status === "confirmed" && consultation.accepted_mode && (
+          <div className="space-y-1 rounded-lg border border-primary/15 bg-primary/5 p-2.5">
+            {consultation.scheduled_at && <p className="font-semibold">{new Date(consultation.scheduled_at).toLocaleString()}</p>}
+            {consultation.meeting_details && <MeetingDetails mode={consultation.accepted_mode} value={consultation.meeting_details} />}
+          </div>
+        )}
+        {consultation.status === "completed" && <p className="font-semibold text-emerald-700">Marked successful by your clinician</p>}
+        <a className="inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90" href={href}>
+          {isClinician ? "Open consultation workspace" : "View consultation · reply here"}
+        </a>
+      </div>
+    </section>
+  );
+}
+
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 const MORE_REACTIONS = [
   "🔥",
@@ -1337,6 +1428,8 @@ function MessageBubble({
   onJumpTo,
   onToggleReaction,
   onOpenPhoto,
+  consultation,
+  clinicianName,
 }: {
   ref: Ref<HTMLDivElement>;
   message: Message;
@@ -1350,6 +1443,21 @@ function MessageBubble({
   onJumpTo: (messageId: string) => void;
   onToggleReaction: (emoji: string) => void;
   onOpenPhoto: () => void;
+  consultation?: {
+    id: string;
+    requester_user_id: string | null;
+    assigned_to: string | null;
+    status: string;
+    contact_name: string;
+    message: string;
+    preferred_mode: string;
+    preferred_details: string | null;
+    accepted_mode: string | null;
+    scheduled_at: string | null;
+    meeting_details: string | null;
+    completed_at: string | null;
+  } | undefined;
+  clinicianName?: string | undefined;
 }) {
   const { offset, progress, handlers } = useMessageGesture(canSwipe, onOpenActions, onReply);
   const deleted = Boolean(message.deleted_at);
@@ -1450,7 +1558,10 @@ function MessageBubble({
                 <span className="min-w-0 truncate">{message.attachment_name ?? "Shared file"}</span>
               </a>
             )}
-            {message.body !== "Shared an attachment" && (
+            {consultation && (
+              <ConsultationChatCard consultation={consultation} clinicianName={clinicianName} userId={userId} />
+            )}
+            {!message.consultation_request_id && message.body !== "Shared an attachment" && (
               <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed">{message.body}</p>
             )}
           </>
@@ -1838,13 +1949,23 @@ async function loadMessageRows(
   const extended = await supabase
     .from("messages")
     .select(
-      "id,conversation_id,sender_id,body,created_at,reply_to_id,deleted_at,attachment_path,attachment_name,attachment_content_type,attachment_size",
+      "id,conversation_id,sender_id,body,created_at,reply_to_id,deleted_at,attachment_path,attachment_name,attachment_content_type,attachment_size,consultation_request_id",
     )
     .in("conversation_id", conversationIds)
     .order("created_at", { ascending: true });
-  if (!extended.error) {
+  let rows = extended.data;
+  if (extended.error && isMissingSchemaError(extended.error)) {
+    const compatible = await supabase
+      .from("messages")
+      .select("id,conversation_id,sender_id,body,created_at,reply_to_id,deleted_at,attachment_path,attachment_name,attachment_content_type,attachment_size")
+      .in("conversation_id", conversationIds)
+      .order("created_at", { ascending: true });
+    if (!compatible.error) rows = compatible.data?.map((row) => ({ ...row, consultation_request_id: null })) ?? null;
+    else if (!isMissingSchemaError(compatible.error)) throw compatible.error;
+  }
+  if (!extended.error || rows) {
     const messages = await Promise.all(
-      (extended.data ?? []).map(async (row) => {
+      (rows ?? []).map(async (row) => {
         if (!row.attachment_path) return { ...row, attachment_url: null };
         const { data } = await supabase.storage
           .from("message-attachments")
@@ -1873,6 +1994,7 @@ async function loadMessageRows(
       attachment_content_type: null,
       attachment_size: null,
       attachment_url: null,
+      consultation_request_id: null,
     })),
     interactive: false,
   };

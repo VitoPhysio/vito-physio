@@ -21,9 +21,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { selectClass } from "@/components/vito/SimpleForm";
 import { emailConsultationConfirmation } from "@/lib/consultation.functions";
 import { googleMeetLink } from "@/lib/consultation-meetings";
+import { CONSULTATION_STAGES, consultationStatusLabel, type ConsultationStatus } from "@/lib/consultation-lifecycle";
 
 export type ConsultationMode = "physical" | "phone" | "google_meet" | "whatsapp_call";
-type ConsultationStatus = "new" | "in_progress" | "confirmed" | "completed" | "closed";
 const MODES: { value: ConsultationMode; label: string }[] = [
   { value: "physical", label: "In person" },
   { value: "phone", label: "Phone call" },
@@ -78,25 +78,21 @@ const localDateTime = (value: string | null) => {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
-const statusLabel: Record<ConsultationStatus, string> = {
-  new: "Open",
-  in_progress: "In progress",
-  confirmed: "Confirmed",
-  completed: "Successful",
-  closed: "Closed",
-};
+const statusLabel = Object.fromEntries(CONSULTATION_STAGES.map((stage) => [stage.status, stage.label])) as Record<ConsultationStatus, string>;
 
 export function ConsultationWorkspace({
   userId,
   focusRequestId,
+  initialFilter,
 }: {
   userId: string;
   focusRequestId?: string | undefined;
+  initialFilter?: ConsultationStatus | undefined;
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const sendConfirmation = useServerFn(emailConsultationConfirmation);
-  const [filter, setFilter] = useState<"all" | ConsultationStatus>("all");
+  const [filter, setFilter] = useState<"all" | ConsultationStatus>(initialFilter ?? "all");
   const [mode, setMode] = useState<Record<string, ConsultationMode>>({});
   const [when, setWhen] = useState<Record<string, string>>({});
   const [details, setDetails] = useState<Record<string, string>>({});
@@ -127,6 +123,14 @@ export function ConsultationWorkspace({
     void qc.invalidateQueries({ queryKey: ["consultation-requests"] });
     void qc.invalidateQueries({ queryKey: ["notifications"] });
   };
+  useEffect(() => {
+    const channel = supabase.channel(`consultations-staff-${userId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "consultation_requests" }, () => {
+        void qc.invalidateQueries({ queryKey: ["consultation-requests"] });
+        void qc.invalidateQueries({ queryKey: ["dashboard", userId] });
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [qc, userId]);
   useEffect(() => {
     if (!focusRequestId || query.isLoading) return;
     window.setTimeout(
@@ -208,12 +212,10 @@ export function ConsultationWorkspace({
     toast.success("Request closed.");
     refresh();
   }
-  async function messageRequester(other: string) {
-    const { data, error } = await supabase.rpc("create_workspace_conversation", {
-      _other_user: other,
-    });
+  async function messageRequester(requestId: string) {
+    const { data, error } = await supabase.rpc("open_consultation_conversation", { _id: requestId });
     if (error || !data)
-      return void toast.error(error?.message ?? "Could not open the Workspace conversation.");
+      return void toast.error(error?.message ?? "Could not open the consultation conversation.");
     await navigate({ to: "/messages", search: { conversation: data, box: "workspace" } });
   }
 
@@ -233,9 +235,10 @@ export function ConsultationWorkspace({
     );
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Metric label="Open" value={counts.open} />
-        <Metric label="Being handled" value={counts.active} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <Metric label="New · unclaimed" value={counts.open} />
+        <Metric label="In progress" value={rows.filter((row) => row.status === "in_progress").length} />
+        <Metric label="Confirmed" value={rows.filter((row) => row.status === "confirmed").length} />
         <Metric label="Successful" value={counts.successful} />
         <Metric label="Closed" value={counts.closed} />
       </div>
@@ -277,7 +280,7 @@ export function ConsultationWorkspace({
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-bold">{row.contact_name}</h3>
                       <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
-                        {statusLabel[row.status as ConsultationStatus] ?? row.status}
+                        {consultationStatusLabel(row.status, true)}
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -285,11 +288,11 @@ export function ConsultationWorkspace({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {row.requester_user_id && (
+                    {row.requester_user_id && isMine && (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => void messageRequester(row.requester_user_id!)}
+                        onClick={() => void messageRequester(row.id)}
                       >
                         Message requester
                       </Button>
@@ -329,17 +332,14 @@ export function ConsultationWorkspace({
                   </div>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-sm">{row.message}</p>
-                {row.assigned_to && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Assigned to{" "}
-                    {row.assigned_to === userId
-                      ? "you"
-                      : (query.data?.people.get(row.assigned_to) ?? "a VITO clinician")}
-                    {row.claimed_at
-                      ? ` · claimed ${new Date(row.claimed_at).toLocaleString()}`
-                      : ""}
-                  </p>
-                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className={`rounded-full px-2.5 py-1 font-semibold ${row.assigned_to ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>
+                    {row.assigned_to
+                      ? `Assigned to ${row.assigned_to === userId ? "you" : (query.data?.people.get(row.assigned_to) ?? "a VITO clinician")}`
+                      : "Awaiting clinician assignment"}
+                  </span>
+                  {row.claimed_at && <span className="text-muted-foreground">Claimed {new Date(row.claimed_at).toLocaleString()}</span>}
+                </div>
                 {row.accepted_mode && (
                   <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm">
                     <p className="flex items-center gap-2 font-semibold">
@@ -481,19 +481,23 @@ export function useAthleteConsultations(userId: string) {
       const { data, error } = await supabase
         .from("consultation_requests")
         .select(
-          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at",
+          "id, contact_name, email, phone, organisation_type, message, status, created_at, preferred_mode, preferred_details, accepted_mode, scheduled_at, meeting_details, completed_at, assigned_to, claimed_at",
         )
         .eq("requester_user_id", userId)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
-      return data ?? [];
+      const ids = [...new Set((data ?? []).flatMap((row) => row.assigned_to ? [row.assigned_to] : []))];
+      const names = ids.length ? await supabase.rpc("get_sender_names", { _ids: ids }) : { data: [], error: null };
+      if (names.error) throw names.error;
+      return { rows: data ?? [], people: new Map((names.data ?? []).map((person) => [person.id, person.full_name ?? "VITO clinician"])) };
     },
   });
 }
 
 export function AthleteConsultations({ user, contactName }: { user: User; contactName: string }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [showForm, setShowForm] = useState(false);
   const [preferredMode, setPreferredMode] = useState<ConsultationMode>("physical");
   const [phone, setPhone] = useState("");
@@ -501,6 +505,23 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const query = useAthleteConsultations(user.id);
+  useEffect(() => {
+    const channel = supabase.channel(`consultations-requester-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "consultation_requests", filter: `requester_user_id=eq.${user.id}` }, () => {
+        void qc.invalidateQueries({ queryKey: ["consultation-requests", "athlete", user.id] });
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [qc, user.id]);
+  const focusedId = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("consultation");
+  useEffect(() => {
+    if (!focusedId || query.isLoading) return;
+    window.setTimeout(() => document.getElementById(`athlete-consultation-${focusedId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  }, [focusedId, query.isLoading, query.data]);
+  async function messageClinician(requestId: string) {
+    const { data, error } = await supabase.rpc("open_consultation_conversation", { _id: requestId });
+    if (error || !data) return void toast.error(error?.message ?? "The consultation conversation could not be opened.");
+    await navigate({ to: "/messages", search: { conversation: data, box: "workspace" } });
+  }
   async function submit() {
     if (message.trim().length < 10)
       return void toast.error("Please describe what you need (at least 10 characters).");
@@ -632,16 +653,16 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
         </div>
       ) : query.isLoading ? (
         <p className="text-sm text-muted-foreground">Loading your consultations…</p>
-      ) : query.data?.length ? (
+      ) : query.data?.rows.length ? (
         <ul className="space-y-3">
-          {query.data.map((row) => {
+          {query.data.rows.map((row) => {
             const Icon = modeIcon(row.accepted_mode ?? row.preferred_mode);
             return (
-              <li key={row.id} className="rounded-xl border bg-card p-4">
+              <li id={`athlete-consultation-${row.id}`} key={row.id} className={`rounded-xl border bg-card p-4 ${focusedId === row.id ? "ring-2 ring-primary" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">VITO consultation</p>
                   <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
-                    {statusLabel[row.status as ConsultationStatus] ?? row.status}
+                    {consultationStatusLabel(row.status, true)}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -649,6 +670,15 @@ export function AthleteConsultations({ user, contactName }: { user: User; contac
                   {modeLabel(row.preferred_mode)}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm">{row.message}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/50 px-3 py-2 text-xs">
+                  <span className="font-semibold">{row.assigned_to ? `Clinician · ${query.data?.people.get(row.assigned_to) ?? "VITO clinician"}` : "Waiting for a VITO clinician to claim your request"}</span>
+                  {row.claimed_at && <span className="text-muted-foreground">Claimed {new Date(row.claimed_at).toLocaleString()}</span>}
+                </div>
+                {row.assigned_to && row.status !== "closed" && (
+                  <Button size="sm" variant="outline" className="mt-3" onClick={() => void messageClinician(row.id)}>
+                    <MessageCircle className="mr-1 size-4" /> Message your clinician
+                  </Button>
+                )}
                 {row.accepted_mode && (
                   <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
                     <p className="flex items-center gap-2 font-semibold">
