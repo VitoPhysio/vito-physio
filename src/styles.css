@@ -1,3 +1,32 @@
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Fredoka-400.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Fredoka-500.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Fredoka-600.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Fredoka";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Fredoka-700.ttf") format("truetype");
+}
+
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -226,6 +255,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: "Fredoka", sans-serif;
   }
 }
 
@@ -292,8 +322,9 @@
 }
 
 @layer utilities {
-  .vito-display {
-    font-family: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", ui-rounded, sans-serif;
+  .vito-display,
+  .vito-wordmark {
+    font-family: "Fredoka", sans-serif;
     font-synthesis: none;
   }
 
