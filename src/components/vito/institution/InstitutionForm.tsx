@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,7 +103,7 @@ export function InstitutionForm({
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="inst-phone">Contact phone</Label>
-        <Input id="inst-phone" name="phone" type="tel" maxLength={40} defaultValue={defaults?.phone} />
+        <CountryPhoneInput id="inst-phone" name="phone" defaultValue={defaults?.phone ?? ""} />
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="inst-email">Contact email</Label>

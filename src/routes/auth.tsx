@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { PhotoPicker, fileToPhotoPath } from "@/components/vito/Photo";
@@ -287,7 +288,7 @@ function AuthPage() {
                   </div>
                   <div className="col-span-2 space-y-1">
                     <Label htmlFor="phone">Phone</Label>
-                    <Input id="phone" name="phone" maxLength={40} />
+                    <CountryPhoneInput id="phone" name="phone" />
                   </div>
                   <div className="col-span-2 space-y-1">
                     <Label htmlFor="school_id">

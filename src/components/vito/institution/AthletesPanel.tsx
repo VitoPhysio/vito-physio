@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Printer, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -136,7 +137,7 @@ function RegisterAthleteDialog({ school }: { school: string }) {
           </label>
           <Field name="sport" label="Sport" />
           <Field name="competition_level" label="Level / class" />
-          <Field name="phone" label="Phone" />
+          <Field name="phone" label="Phone" type="tel" />
           <label className="grid gap-1 text-sm"><span>Team / class</span>
             <select name="team_id" className={selectCls}><option value="">None</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           </label>
@@ -152,7 +153,11 @@ function Field({ name, label, type = "text", required, defaultValue }: { name: s
   return (
     <div className="grid gap-1">
       <Label htmlFor={`f-${name}`}>{label}</Label>
-      <Input id={`f-${name}`} name={name} type={type} required={required} defaultValue={defaultValue ?? ""} maxLength={80} />
+      {type === "tel" ? (
+        <CountryPhoneInput id={`f-${name}`} name={name} required={required ?? false} defaultValue={defaultValue ?? ""} />
+      ) : (
+        <Input id={`f-${name}`} name={name} type={type} required={required} defaultValue={defaultValue ?? ""} maxLength={80} />
+      )}
     </div>
   );
 }
@@ -313,7 +318,7 @@ function EditAthleteDialog({ school, athlete }: { school: string; athlete: InstA
             <select name="gender" defaultValue={athlete.gender ?? ""} className={selectCls}><option value="">Not recorded</option><option value="female">Female</option><option value="male">Male</option></select>
           </label>
           <Field name="competition_level" label="Level / class" defaultValue={athlete.competition_level} />
-          <Field name="phone" label="Phone" defaultValue={athlete.phone} />
+          <Field name="phone" label="Phone" type="tel" defaultValue={athlete.phone} />
           <Button type="submit">Save</Button>
         </form>
       </DialogContent>

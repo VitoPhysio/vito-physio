@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Building2, UserRound, Stethoscope, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CountryPhoneInput } from "@/components/ui/country-phone-input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,6 +62,9 @@ function RegisterPage() {
     const fd = new FormData(form);
     const get = (key: string) => String(fd.get(key) ?? "").trim();
     try {
+      if (mode === "consult" && fd.has("whatsapp_updates_opt_in") && !get("phone")) {
+        throw new Error("Add a WhatsApp number to receive consultation updates.");
+      }
       const file = fd.get("photo") as File | null;
       const photo =
         mode !== "consult" && !(mode === "organisation" && joinId) && file && file.size
@@ -125,6 +129,7 @@ function RegisterPage() {
             message: get("message"),
             preferred_mode: get("preferred_mode") as ConsultationMode,
             preferred_details: get("preferred_details"),
+            whatsapp_updates_opt_in: fd.has("whatsapp_updates_opt_in"),
           },
         });
         setResult("Your consultation request has been saved. The VITO team can review it.");
@@ -186,7 +191,7 @@ function RegisterPage() {
               <Field label="Surname" name="surname" required />
               <Field label="Sport" name="sport" />
               <Field label="Date of birth" name="date_of_birth" type="date" />
-              <Field label="Phone" name="phone" />
+              <Field label="Phone" name="phone" type="tel" />
               <div className="sm:col-span-2">
                 <Label htmlFor="school_id">
                   Your school, club or academy (if registered with VITO)
@@ -289,7 +294,11 @@ function RegisterPage() {
               {mode === "consult" ? (
                 <>
                   <Field label="Email" name="email" type="email" required />
-                  <Field label="Phone" name="phone" />
+                  <Field label="Phone / WhatsApp number" name="phone" type="tel" />
+                  <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" name="whatsapp_updates_opt_in" className="mt-1" />
+                    <span>I agree to receive consultation status and meeting updates on WhatsApp at this number.</span>
+                  </label>
                   <div className="sm:col-span-2">
                     <Label htmlFor="preferred_mode">Preferred meeting mode</Label>
                     <select
@@ -316,7 +325,7 @@ function RegisterPage() {
                           ? "Best number or call-time notes"
                           : consultMode === "google_meet"
                             ? "Google Meet preferences (optional)"
-                            : "WhatsApp number or call-time notes"}
+                            : "WhatsApp call preferences or notes"}
                     </Label>
                     <Input
                       id="preferred_details"
@@ -344,11 +353,11 @@ function RegisterPage() {
                   </div>
                 </>
               ) : joinId ? (
-                <Field label="Contact phone" name="phone" />
+                <Field label="Contact phone" name="phone" type="tel" />
               ) : (
                 <>
                   <Field label="Location" name="location" />
-                  <Field label="Contact phone" name="phone" />
+                  <Field label="Contact phone" name="phone" type="tel" />
                   <div className="sm:col-span-2">
                     <Label htmlFor="notes">Notes</Label>
                     <Textarea id="notes" name="notes" maxLength={1000} className="mt-1" rows={3} />
@@ -444,6 +453,8 @@ function Field({
           autoComplete="new-password"
           className="mt-1"
         />
+      ) : type === "tel" ? (
+        <CountryPhoneInput id={name} name={name} required={required} />
       ) : (
         <Input
           id={name}

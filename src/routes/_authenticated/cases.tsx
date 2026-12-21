@@ -91,7 +91,7 @@ function SchoolsStep({ userId }: { userId: string }) {
     { name: "school_type", label: "Type", type: "select", required: true, options: [
       { value: "school", label: "School" }, { value: "academy", label: "Academy" }, { value: "club", label: "Club" }] },
     { name: "location", label: "Location" },
-    { name: "contact_phone", label: "Contact phone" },
+    { name: "contact_phone", label: "Contact phone", type: "tel" },
     { name: "intake_notes", label: "Notes", type: "textarea" },
   ];
   const list = (data?.schools ?? []).filter((s) => `${s.name} ${s.school_code} ${s.location ?? ""}`.toLowerCase().includes(q.toLowerCase()));
@@ -138,7 +138,7 @@ function AthletesStep({ userId }: { userId: string }) {
     { name: "sport", label: "Sport" },
     { name: "date_of_birth", label: "Date of birth", type: "date" },
     { name: "gender", label: "Gender", type: "select", options: [{ value: "male", label: "Male" }, { value: "female", label: "Female" }] },
-    { name: "phone", label: "Phone" },
+    { name: "phone", label: "Phone", type: "tel" },
     { name: "school_id", label: "School / academy / club (leave empty if independent)", type: "select",
       options: (data?.schools ?? []).map((s) => ({ value: s.id, label: `${s.name} (${s.school_type})` })) },
   ];
@@ -352,9 +352,9 @@ function useSaver(injuryId: string) {
   };
 }
 
-function History({ items, render, table, injuryId }: { items: Record<string, unknown>[]; render: (i: any) => ReactNode; table?: EditableCaseTable; injuryId?: string }) {
+function History<T extends { id: string }>({ items, render, table, injuryId }: { items: T[]; render: (i: T) => ReactNode; table?: EditableCaseTable; injuryId?: string }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">Nothing saved yet.</p>;
-  return <ul className="space-y-2">{items.map((i) => <li key={i["id"] as string} className="rounded-lg border p-3 text-sm"><div className="flex items-start justify-between gap-3"><div className="min-w-0">{render(i)}</div>{table && injuryId && <CaseRecordEdit table={table} row={i} injuryId={injuryId} />}</div></li>)}</ul>;
+  return <ul className="space-y-2">{items.map((i) => <li key={i.id} className="rounded-lg border p-3 text-sm"><div className="flex items-start justify-between gap-3"><div className="min-w-0">{render(i)}</div>{table && injuryId && <CaseRecordEdit table={table} row={i as unknown as Record<string, unknown>} injuryId={injuryId} />}</div></li>)}</ul>;
 }
 
 const ASM_FIELDS: Field[] = [
@@ -621,4 +621,3 @@ function RecordSub({ userId, injuryId, athleteId, schoolId, caseCode }: Ctx & { 
     </div>
   );
 }
-
