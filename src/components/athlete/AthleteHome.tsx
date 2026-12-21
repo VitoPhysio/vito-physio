@@ -66,7 +66,7 @@ export function AthleteHome({
 }) {
   const viewer = useViewer(user);
   const health = useHealth(user.id);
-  const meetings = upcomingMeetings(useAthleteConsultations(user.id).data ?? []);
+  const meetings = upcomingMeetings(useAthleteConsultations(user.id).data?.rows ?? []);
   const navigate = useNavigate();
   const [form, setForm] = useState<Form | null>(null);
   const [tab, setTab] = useState<string>(initialTab ?? "overview");

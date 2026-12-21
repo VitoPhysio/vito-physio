@@ -49,6 +49,10 @@ function Dashboard() {
   const { user } = Route.useRouteContext();
   const search = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
   const [section, setSection] = useState(search.get("section") ?? "overview");
+  const initialConsultationStatus = search.get("status");
+  const [consultationFilter, setConsultationFilter] = useState<"all" | "new" | "in_progress" | "confirmed" | "completed" | "closed">(
+    initialConsultationStatus === "new" || initialConsultationStatus === "in_progress" || initialConsultationStatus === "confirmed" || initialConsultationStatus === "completed" || initialConsultationStatus === "closed" ? initialConsultationStatus : "all",
+  );
   const [sort, setSort] = useState<CaseSort>("newest");
 
   const { data, isLoading } = useQuery({
@@ -75,7 +79,7 @@ function Dashboard() {
         if (f) q = q.eq(f[0], f[1]);
         return (await q).count ?? 0;
       };
-      const [schools, athletes, cases, openRefs, openConsultations, recent, partners] =
+      const [schools, athletes, cases, openRefs, consultationCounts, recent, partners] =
         await Promise.all([
           supabase
             .from("schools")
@@ -85,12 +89,11 @@ function Dashboard() {
           count("injuries"),
           staff ? count("referrals", ["status", "open"]) : Promise.resolve(0),
           staff
-            ? supabase
-                .from("consultation_requests")
-                .select("id", { count: "exact", head: true })
-                .eq("status", "new")
-                .then((r) => r.count ?? 0)
-            : Promise.resolve(0),
+            ? Promise.all(["new", "in_progress", "confirmed", "completed", "closed"].map(async (status) => {
+                const result = await supabase.from("consultation_requests").select("id", { count: "exact", head: true }).eq("status", status);
+                return result.count ?? 0;
+              }))
+            : Promise.resolve([0, 0, 0, 0, 0]),
           supabase
             .from("injuries")
             .select(
@@ -114,7 +117,7 @@ function Dashboard() {
             { label: "Athletes", value: athletes },
             { label: "Injury cases", value: cases },
             { label: "Open referrals", value: openRefs },
-            { label: "Open consultations", value: openConsultations },
+            { label: "Active consultations", value: (consultationCounts[0] ?? 0) + (consultationCounts[1] ?? 0) + (consultationCounts[2] ?? 0) },
           ]
         : [
             { label: "Athletes", value: athletes },
@@ -127,6 +130,13 @@ function Dashboard() {
         staff,
         needsCategory: clinician && !category,
         stats,
+        consultationStages: [
+          { status: "new", label: "New · unclaimed", value: consultationCounts[0] ?? 0 },
+          { status: "in_progress", label: "In progress", value: consultationCounts[1] ?? 0 },
+          { status: "confirmed", label: "Confirmed", value: consultationCounts[2] ?? 0 },
+          { status: "completed", label: "Successful", value: consultationCounts[3] ?? 0 },
+          { status: "closed", label: "Closed", value: consultationCounts[4] ?? 0 },
+        ],
         recent: recent.data ?? [],
         partners: partners.data ?? [],
       };
@@ -278,6 +288,25 @@ function Dashboard() {
                 <p className="mt-1 text-3xl font-extrabold text-primary">{s.value}</p>
               </div>
             ))}
+            {data.staff && (
+              <section className="col-span-full rounded-2xl border bg-card p-4 sm:p-5">
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className="font-bold">Consultation pipeline</h2>
+                    <p className="text-sm text-muted-foreground">Follow every request from intake through outcome.</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setSection("consultations")}>Open consultation workspace</Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                  {data.consultationStages.map((stage) => (
+                    <button key={stage.status} type="button" onClick={() => { setConsultationFilter(stage.status as typeof consultationFilter); setSection("consultations"); }} className="rounded-xl border bg-background p-3 text-left transition hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                      <span className="block text-xs font-medium text-muted-foreground">{stage.label}</span>
+                      <span className="mt-1 block text-2xl font-black text-primary">{stage.value}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -304,6 +333,7 @@ function Dashboard() {
             <ConsultationWorkspace
               userId={user.id}
               focusRequestId={search.get("request") ?? undefined}
+              initialFilter={consultationFilter === "all" ? undefined : consultationFilter}
             />
           </section>
         )}
