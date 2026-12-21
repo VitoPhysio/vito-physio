@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import logo from "@/assets/vito-logo.png";
 import { Button } from "@/components/ui/button";
 import {
   ClipboardList,
@@ -174,60 +175,56 @@ function Index() {
 function WelcomeScreen() {
   return (
     <main className="vito-welcome relative isolate mx-auto h-[100svh] min-h-[640px] w-full max-w-[480px] overflow-hidden bg-[#041a11] text-white shadow-2xl">
-      <img
-        src="/vito-sprint-hero.png"
-        alt="Athlete ready to sprint"
-        className="absolute inset-x-0 top-0 h-[57%] w-full object-cover object-[60%_center]"
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,26,17,0.2)_0%,rgba(4,26,17,0.08)_28%,rgba(4,26,17,0.54)_52%,#041a11_71%,#041a11_100%)]" />
-      <div className="absolute -left-20 top-[31%] h-3 w-[140%] rotate-[-19deg] bg-[#7d26e8]/90 shadow-[0_0_28px_rgba(125,38,232,0.5)]" />
-      <div className="absolute -left-20 top-[35%] h-2 w-[140%] rotate-[-19deg] bg-[#ff7800] shadow-[0_0_22px_rgba(255,120,0,0.45)]" />
+      <div className="pointer-events-none absolute -right-28 top-[13%] h-24 w-[150%] rotate-[-18deg] rounded-full border-[14px] border-[#7d26e8]/90" />
+      <div className="pointer-events-none absolute -right-24 top-[21%] h-5 w-[135%] rotate-[-18deg] rounded-full bg-[#ff7800] shadow-[0_0_30px_rgba(255,120,0,0.35)]" />
+      <div className="pointer-events-none absolute -left-24 bottom-[7%] h-16 w-[125%] rotate-[-12deg] rounded-full border-[10px] border-[#7d26e8]/80" />
+      <div className="pointer-events-none absolute -left-20 bottom-[3%] h-3 w-[120%] rotate-[-12deg] rounded-full bg-[#ff7800]" />
+      <div className="pointer-events-none absolute right-[-12%] top-[32%] size-56 rounded-full bg-[#7d26e8]/12 blur-3xl" />
 
       <div className="relative z-10 flex h-full flex-col px-6 pb-6 pt-5 sm:px-8">
         <header className="flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="VITO Physio home"
-            className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7800]"
+            className="flex min-w-0 items-center gap-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7800]"
           >
-            <VitoBrandLockup
-              compact
-              showTagline={false}
-              className="gap-2"
-              imageClassName="drop-shadow-[0_4px_10px_rgba(0,0,0,0.25)]"
-            />
+            <img src={logo} alt="" className="size-11 shrink-0 object-contain" />
+            <span className="vito-wordmark whitespace-nowrap text-[1.55rem] font-bold leading-none tracking-[-0.055em]">
+              <span className="text-white">VITO</span>{" "}
+              <span className="text-[#c58bff]">Physio</span>
+            </span>
           </Link>
           <Link
             to="/auth"
-            className="rounded-full bg-[#ff7800] px-4 py-3 text-[0.86rem] font-extrabold tracking-[-0.02em] text-white shadow-[0_10px_28px_rgba(255,120,0,0.28)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="shrink-0 rounded-full bg-[#ff7800] px-4 py-3 text-[0.92rem] font-semibold tracking-[-0.03em] text-white shadow-[0_10px_28px_rgba(255,120,0,0.28)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Log in <span className="ml-1 text-lg leading-none">↗</span>
           </Link>
         </header>
 
         <section className="mt-auto">
-          <p className="mb-3 text-[0.68rem] font-extrabold uppercase tracking-[0.22em] text-[#ff7800]">
+          <p className="mb-4 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-[#ff7800]">
             Sports physiotherapy, connected
           </p>
-          <h1 className="vito-display max-w-[430px] text-[clamp(3.25rem,14vw,5.3rem)] font-black leading-[0.86] tracking-[-0.065em]">
+          <h1 className="vito-display max-w-[440px] text-[clamp(3.55rem,15vw,5.5rem)] font-bold leading-[0.88] tracking-[-0.06em]">
             <span className="block text-white">Your game.</span>
             <span className="block text-[#9b39ff]">Your recovery.</span>
             <span className="block text-white">Your progress.</span>
           </h1>
-          <p className="vito-display mt-5 max-w-[340px] text-[1rem] font-bold leading-[1.12] tracking-[-0.02em] text-white/82">
+          <p className="vito-display mt-5 max-w-[340px] text-[1.08rem] font-medium leading-[1.08] tracking-[-0.025em] text-white/85">
             One connected platform for athletes and teams.
           </p>
           <Link
             to="/register"
-            className="vito-display mt-6 flex min-h-14 w-full items-center justify-center rounded-full bg-[#ff7800] px-6 text-[1.2rem] font-black tracking-[-0.025em] text-white shadow-[0_14px_32px_rgba(255,120,0,0.3)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="vito-display mt-6 flex min-h-14 w-full items-center justify-center rounded-full bg-[#ff7800] px-6 text-[1.25rem] font-semibold tracking-[-0.035em] text-white shadow-[0_14px_32px_rgba(255,120,0,0.3)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Get Started <span className="ml-3 text-[1.65rem] leading-none">→</span>
+            Get Started <span className="ml-3 text-[1.7rem] leading-none">→</span>
           </Link>
-          <p className="vito-display mt-4 text-center text-[0.82rem] font-bold tracking-[-0.01em] text-white/75">
+          <p className="vito-display mt-4 text-center text-[0.88rem] font-medium tracking-[-0.02em] text-white/78">
             Already have an account?{" "}
             <Link
               to="/auth"
-              className="text-[#b04cff] underline decoration-[#b04cff]/40 underline-offset-4 hover:text-white"
+              className="font-semibold text-[#c58bff] underline decoration-[#c58bff]/40 underline-offset-4 hover:text-white"
             >
               Log in
             </Link>
@@ -237,7 +234,6 @@ function WelcomeScreen() {
     </main>
   );
 }
-
 function OfflineLimitedHome({ currentUser }: { currentUser: User | null }) {
   return (
     <main className="grid min-h-[100svh] place-items-center overflow-hidden bg-background px-5 py-8 text-foreground">
