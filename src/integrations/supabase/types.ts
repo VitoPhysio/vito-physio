@@ -3243,6 +3243,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      games_my_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          completed_games: number
+          total_xp: number
+        }[]
+      }
       get_member_cards: {
         Args: { _ids: string[] }
         Returns: {
