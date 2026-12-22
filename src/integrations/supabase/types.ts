@@ -3221,6 +3221,16 @@ export type Database = {
         Args: { _a: string; _b: string }
         Returns: string
       }
+      games_admin_analytics: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_courses: number
+          attempts: number
+          average_score: number
+          participants: number
+          published_games: number
+        }[]
+      }
       games_can_admin: { Args: { _user_id: string }; Returns: boolean }
       games_can_analyse: { Args: { _user_id: string }; Returns: boolean }
       games_can_content: { Args: { _user_id: string }; Returns: boolean }
