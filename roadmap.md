@@ -101,3 +101,10 @@
 - [ ] Turn on leaked-password protection. Waits on the owner (Supabase sign-in settings).
 - [x] Injury trend summary on institution Reports (totals only, staff approval before print).
 - [ ] Live site (Vercel) needs the AI key before the summary works there — waits on the owner.
+
+## VITO Games and Academy
+- [ ] Replace the Home Learn placeholder with the Games centre and reusable database-driven activity engine.
+- [ ] Add server-scored attempts, XP, daily challenges, anonymous leaderboards and learning progress.
+- [ ] Add Academy course outlines, lesson delivery, final assessments and review-safe completion badges.
+- [ ] Add protected Games administration for content, clinical review, challenges, media, analytics and team permissions.
+- [ ] Test scoring, permissions, publishing rules and responsive screens; verify real signed-in play and administration. Blocked: external authenticated test session unavailable.

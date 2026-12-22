@@ -3225,6 +3225,14 @@ export type Database = {
       games_can_analyse: { Args: { _user_id: string }; Returns: boolean }
       games_can_content: { Args: { _user_id: string }; Returns: boolean }
       games_can_review: { Args: { _user_id: string }; Returns: boolean }
+      games_leaderboard: {
+        Args: { _limit?: number }
+        Returns: {
+          display_alias: string
+          total_xp: number
+          user_id: string
+        }[]
+      }
       get_member_cards: {
         Args: { _ids: string[] }
         Returns: {
