@@ -99,3 +99,5 @@
 - [x] Remind clinicians without a professional category on their dashboard; link coaches and administrators to the institution workspace.
 - [ ] Verify photos, the category reminder and institution settings while signed in. Blocked: no signed-in test session.
 - [ ] Turn on leaked-password protection. Waits on the owner (Supabase sign-in settings).
+- [x] Injury trend summary on institution Reports (totals only, staff approval before print).
+- [ ] Live site (Vercel) needs the AI key before the summary works there — waits on the owner.

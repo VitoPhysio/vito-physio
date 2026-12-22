@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Plus, Printer } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { AlertTriangle, Plus, Printer, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -11,6 +12,8 @@ import {
   byRegion, bySeverity, bySport, byTeam, byType, detectPatterns, filterRecords, isActive, monthlyTrend,
   needsFollowUp, PATTERN_DISCLAIMER, summarize, type InjuryFilters,
 } from "@/lib/injury-analytics";
+import { SUMMARY_MIN_RECORDS, SUMMARY_REVIEW_NOTICE, summaryFiltersFrom } from "@/lib/injury-summary";
+import { draftInjuryTrendSummary } from "@/lib/injury-summary.functions";
 import { institutionPermissions } from "@/lib/institution";
 import {
   BarList, fmtDate, fullName, InjuryFilterBar, instRpc, LoadError, Loading, Panel, pct, selectCls, StatCard, StatusPill,
@@ -66,6 +69,10 @@ export function InjuriesPanel({ school, schoolName, perms, mode }: { school: str
         <StatCard label="Rehab completed" value={pct(s.rehabCompletionRate)} />
         <StatCard label="Needs follow-up" value={follow.length} />
       </div>
+
+      {mode === "reports" && (
+        <TrendSummary key={JSON.stringify(filters)} school={school} filters={filters} count={list.length} />
+      )}
 
       {(mode === "surveillance" || mode === "reports") && (
         <>
@@ -125,6 +132,75 @@ export function InjuriesPanel({ school, schoolName, perms, mode }: { school: str
           <RecordTable rows={follow} />
         </Panel>
       )}
+    </div>
+  );
+}
+
+function TrendSummary({ school, filters, count }: { school: string; filters: InjuryFilters; count: number }) {
+  const write = useServerFn(draftInjuryTrendSummary);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [reviewedAt, setReviewedAt] = useState<Date | null>(null);
+  const blocked = filters.athleteId
+    ? "Summaries are written for groups only. Clear the athlete filter to write one."
+    : count < SUMMARY_MIN_RECORDS
+      ? `A summary needs at least ${SUMMARY_MIN_RECORDS} injury records in view.`
+      : null;
+
+  async function generate() {
+    setBusy(true);
+    try {
+      const res = await write({ data: { school, filters: summaryFiltersFrom(filters) } });
+      if (res.error !== null) return void toast.error(res.error);
+      setDraft(res.draft);
+      setChecked(false);
+      setReviewedAt(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not write the summary");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={reviewedAt ? "" : "print:hidden"}>
+      <Panel title="Written trend summary">
+        {reviewedAt ? (
+          <>
+            <p className="whitespace-pre-wrap text-sm">{draft}</p>
+            <p className="mt-3 text-xs text-muted-foreground">Reviewed and approved by staff on {reviewedAt.toLocaleString()}. Based on totals only.</p>
+            <Button variant="outline" size="sm" className="mt-3 print:hidden" onClick={() => { setReviewedAt(null); setChecked(false); }}>Edit again</Button>
+          </>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Writes a short description of the totals on this page. Only totals are used — no athlete names, numbers or dates of birth.
+            </p>
+            {draft && (
+              <>
+                <p className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm font-medium">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" /> {SUMMARY_REVIEW_NOTICE} It is left out of the printed report until approved.
+                </p>
+                <Label className="grid gap-1">Draft summary
+                  <Textarea rows={9} value={draft} onChange={(e) => setDraft(e.target.value)} />
+                </Label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1 size-4" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+                  I have read this summary, compared it with the figures on this page and corrected anything wrong.
+                </label>
+              </>
+            )}
+            {blocked && <p className="text-sm text-muted-foreground">{blocked}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button variant={draft ? "outline" : "default"} onClick={generate} disabled={busy || !!blocked}>
+                <Sparkles className="size-4" /> {busy ? "Writing…" : draft ? "Write again" : "Write summary"}
+              </Button>
+              {draft && <Button onClick={() => setReviewedAt(new Date())} disabled={!checked || !draft.trim()}>Approve for the report</Button>}
+            </div>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }
