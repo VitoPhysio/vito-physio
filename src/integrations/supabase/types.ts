@@ -831,7 +831,6 @@ export type Database = {
           scheduled_at: string | null
           status: string
           updated_at: string
-          whatsapp_updates_opt_in: boolean
         }
         ComputedFields: never
         Insert: {
@@ -853,7 +852,6 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
-          whatsapp_updates_opt_in?: boolean
         }
         Update: {
           accepted_mode?: string | null
@@ -874,7 +872,6 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
-          whatsapp_updates_opt_in?: boolean
         }
         Relationships: [
           {
@@ -1525,7 +1522,6 @@ export type Database = {
           attachment_size: number | null
           body: string
           conversation_id: string
-          consultation_request_id: string | null
           created_at: string
           deleted_at: string | null
           edited_at: string | null
@@ -1541,7 +1537,6 @@ export type Database = {
           attachment_size?: number | null
           body: string
           conversation_id: string
-          consultation_request_id?: string | null
           created_at?: string
           deleted_at?: string | null
           edited_at?: string | null
@@ -1556,7 +1551,6 @@ export type Database = {
           attachment_size?: number | null
           body?: string
           conversation_id?: string
-          consultation_request_id?: string | null
           created_at?: string
           deleted_at?: string | null
           edited_at?: string | null
@@ -1570,13 +1564,6 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "messages_consultation_request_id_fkey"
-            columns: ["consultation_request_id"]
-            isOneToOne: false
-            referencedRelation: "consultation_requests"
             referencedColumns: ["id"]
           },
           {
@@ -2576,7 +2563,6 @@ export type Database = {
       claim_consultation_request: { Args: { _id: string }; Returns: boolean }
       close_consultation_request: { Args: { _id: string }; Returns: boolean }
       complete_consultation_request: { Args: { _id: string }; Returns: boolean }
-      open_consultation_conversation: { Args: { _id: string }; Returns: string }
       confirm_consultation_meeting: {
         Args: {
           _accepted_mode: string
