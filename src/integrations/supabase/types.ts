@@ -942,6 +942,295 @@ export type Database = {
         }
         Relationships: []
       }
+      course_completions: {
+        Row: {
+          attempt_id: string | null
+          badge_name: string
+          completed_at: string
+          course_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id?: string | null
+          badge_name: string
+          completed_at?: string
+          course_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string | null
+          badge_name?: string
+          completed_at?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_completions_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "game_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_completions_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_completions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_lesson_progress: {
+        Row: {
+          completed_at: string
+          created_at: string
+          lesson_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          created_at?: string
+          lesson_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          created_at?: string
+          lesson_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lesson_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_lessons: {
+        Row: {
+          content: string
+          created_at: string
+          duration_minutes: number | null
+          id: string
+          key_points: string[]
+          media_kind: string | null
+          media_path: string | null
+          module_id: string
+          references_text: string | null
+          resource_path: string | null
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          key_points?: string[]
+          media_kind?: string | null
+          media_path?: string | null
+          module_id: string
+          references_text?: string | null
+          resource_path?: string | null
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          duration_minutes?: number | null
+          id?: string
+          key_points?: string[]
+          media_kind?: string | null
+          media_path?: string | null
+          module_id?: string
+          references_text?: string | null
+          resource_path?: string | null
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "course_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string
+          id: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string
+          id?: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          author_name: string | null
+          category: string
+          clinical_reviewer_id: string | null
+          clinical_reviewer_name: string | null
+          cover_path: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          difficulty: string
+          final_game_id: string | null
+          health_related: boolean
+          id: string
+          next_review_at: string | null
+          pass_mark: number
+          published_at: string | null
+          references_text: string | null
+          reviewed_at: string | null
+          slug: string
+          status: string
+          summary: string
+          title: string
+          updated_at: string
+          version: string
+          xp_reward: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name?: string | null
+          category: string
+          clinical_reviewer_id?: string | null
+          clinical_reviewer_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          difficulty?: string
+          final_game_id?: string | null
+          health_related?: boolean
+          id?: string
+          next_review_at?: string | null
+          pass_mark?: number
+          published_at?: string | null
+          references_text?: string | null
+          reviewed_at?: string | null
+          slug: string
+          status?: string
+          summary: string
+          title: string
+          updated_at?: string
+          version?: string
+          xp_reward?: number
+        }
+        Update: {
+          author_name?: string | null
+          category?: string
+          clinical_reviewer_id?: string | null
+          clinical_reviewer_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          difficulty?: string
+          final_game_id?: string | null
+          health_related?: boolean
+          id?: string
+          next_review_at?: string | null
+          pass_mark?: number
+          published_at?: string | null
+          references_text?: string | null
+          reviewed_at?: string | null
+          slug?: string
+          status?: string
+          summary?: string
+          title?: string
+          updated_at?: string
+          version?: string
+          xp_reward?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "courses_clinical_reviewer_id_fkey"
+            columns: ["clinical_reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "courses_final_game_id_fkey"
+            columns: ["final_game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_logs: {
         Row: {
           channel: string
@@ -1164,6 +1453,306 @@ export type Database = {
             columns: ["injury_id"]
             isOneToOne: false
             referencedRelation: "injuries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_admin_roles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          role: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_admin_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_attempts: {
+        Row: {
+          answers: NonNullable<Json>
+          base_xp: number
+          bonus_xp: number
+          challenge_id: string | null
+          completed_at: string
+          course_id: string | null
+          created_at: string
+          game_id: string
+          id: string
+          max_score: number
+          percentage: number
+          score: number
+          updated_at: string
+          user_id: string
+          xp_earned: number
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          base_xp?: number
+          bonus_xp?: number
+          challenge_id?: string | null
+          completed_at?: string
+          course_id?: string | null
+          created_at?: string
+          game_id: string
+          id?: string
+          max_score: number
+          percentage: number
+          score: number
+          updated_at?: string
+          user_id: string
+          xp_earned?: number
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          base_xp?: number
+          bonus_xp?: number
+          challenge_id?: string | null
+          completed_at?: string
+          course_id?: string | null
+          created_at?: string
+          game_id?: string
+          id?: string
+          max_score?: number
+          percentage?: number
+          score?: number
+          updated_at?: string
+          user_id?: string
+          xp_earned?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_attempts_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "game_challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_attempts_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_attempts_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_challenges: {
+        Row: {
+          challenge_date: string
+          created_at: string
+          created_by: string | null
+          game_id: string
+          id: string
+          status: string
+          updated_at: string
+          xp_bonus: number
+        }
+        ComputedFields: never
+        Insert: {
+          challenge_date: string
+          created_at?: string
+          created_by?: string | null
+          game_id: string
+          id?: string
+          status?: string
+          updated_at?: string
+          xp_bonus?: number
+        }
+        Update: {
+          challenge_date?: string
+          created_at?: string
+          created_by?: string | null
+          game_id?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          xp_bonus?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_challenges_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_questions: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          explanation: string
+          game_id: string
+          id: string
+          media_path: string | null
+          points: number
+          prompt: string
+          question_type: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          created_at?: string
+          explanation?: string
+          game_id: string
+          id?: string
+          media_path?: string | null
+          points?: number
+          prompt: string
+          question_type: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          explanation?: string
+          game_id?: string
+          id?: string
+          media_path?: string | null
+          points?: number
+          prompt?: string
+          question_type?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_questions_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      games: {
+        Row: {
+          author_name: string | null
+          category: string
+          clinical_reviewer_id: string | null
+          clinical_reviewer_name: string | null
+          cover_path: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          difficulty: string
+          game_type: string
+          health_related: boolean
+          id: string
+          instructions: string
+          next_review_at: string | null
+          published_at: string | null
+          references_text: string | null
+          reviewed_at: string | null
+          slug: string
+          status: string
+          time_limit_seconds: number | null
+          title: string
+          updated_at: string
+          version: string
+          xp_reward: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_name?: string | null
+          category: string
+          clinical_reviewer_id?: string | null
+          clinical_reviewer_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          difficulty?: string
+          game_type: string
+          health_related?: boolean
+          id?: string
+          instructions: string
+          next_review_at?: string | null
+          published_at?: string | null
+          references_text?: string | null
+          reviewed_at?: string | null
+          slug: string
+          status?: string
+          time_limit_seconds?: number | null
+          title: string
+          updated_at?: string
+          version?: string
+          xp_reward?: number
+        }
+        Update: {
+          author_name?: string | null
+          category?: string
+          clinical_reviewer_id?: string | null
+          clinical_reviewer_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          difficulty?: string
+          game_type?: string
+          health_related?: boolean
+          id?: string
+          instructions?: string
+          next_review_at?: string | null
+          published_at?: string | null
+          references_text?: string | null
+          reviewed_at?: string | null
+          slug?: string
+          status?: string
+          time_limit_seconds?: number | null
+          title?: string
+          updated_at?: string
+          version?: string
+          xp_reward?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "games_clinical_reviewer_id_fkey"
+            columns: ["clinical_reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2632,6 +3221,10 @@ export type Database = {
         Args: { _a: string; _b: string }
         Returns: string
       }
+      games_can_admin: { Args: { _user_id: string }; Returns: boolean }
+      games_can_analyse: { Args: { _user_id: string }; Returns: boolean }
+      games_can_content: { Args: { _user_id: string }; Returns: boolean }
+      games_can_review: { Args: { _user_id: string }; Returns: boolean }
       get_member_cards: {
         Args: { _ids: string[] }
         Returns: {
