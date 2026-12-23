@@ -25,7 +25,7 @@ import { WhatsAppConsultationButton } from "@/components/vito/WhatsAppConsultati
 import { SocialComposerDialog, SocialFeed } from "@/components/vito/SocialProfile";
 
 type HomeTab = {
-  value: "posts" | "learn" | "updates" | "sports-hub";
+  value: "posts" | "games" | "updates" | "sports-hub";
   label: string;
 };
 
@@ -37,7 +37,7 @@ type PathwayStep = {
 
 const homeTabs: HomeTab[] = [
   { value: "posts", label: "Posts" },
-  { value: "learn", label: "Learn" },
+  { value: "games", label: "Games" },
   { value: "updates", label: "Updates" },
   { value: "sports-hub", label: "Sports Hub" },
 ];
@@ -218,16 +218,18 @@ export function SignedInHomeTabs({
         </TabsContent>
 
         <TabsContent
-          value="learn"
+          value="games"
           className="mt-0 rounded-b-2xl border-x border-b border-border/80 bg-muted/40 p-2 shadow-inner dark:bg-background/75 sm:p-3"
         >
           <HomeContentGate ready={contentReady}>
             <EmptyCommunityPanel
               icon={BookOpen}
-              eyebrow="Sports-health library"
-              title="Learning resources will live here"
-              description="This Home section is reserved for injury prevention, rehabilitation, recovery, and safe-training resources. It will use verified VITO content rather than placeholder articles."
-            />
+              eyebrow="VITO Games & Academy"
+              title="Play, learn and challenge yourself"
+              description="Explore sports quizzes, track your progress and discover Vito Academy. Learn through play. Understand your body. Play smarter. Recover better."
+            >
+              <Button asChild className="mt-5"><Link to="/games">Explore Games <ArrowRight className="ml-2 size-4" /></Link></Button>
+            </EmptyCommunityPanel>
           </HomeContentGate>
         </TabsContent>
 

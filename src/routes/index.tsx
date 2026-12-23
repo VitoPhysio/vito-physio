@@ -220,6 +220,7 @@ function WelcomeScreen() {
 
           <Link
             to="/register"
+            search={{ institution: "", category: "school" }}
             className="vito-display mt-7 flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#ff7800] px-6 text-[1.2rem] font-semibold tracking-[-0.025em] text-white shadow-[0_10px_24px_rgba(255,120,0,0.2)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Get Started <span className="ml-3 text-[1.5rem] leading-none">→</span>

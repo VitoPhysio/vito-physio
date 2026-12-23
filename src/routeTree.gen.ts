@@ -18,16 +18,20 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCasesRouteImport } from './routes/_authenticated/cases'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedGamesAdminRouteImport } from './routes/_authenticated/games-admin'
 import { Route as AuthenticatedLinkAccountRouteImport } from './routes/_authenticated/link-account'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedResearchRouteImport } from './routes/_authenticated/research'
+import { Route as AuthenticatedAcademyCourseIdRouteImport } from './routes/_authenticated/academy.$courseId'
 import { Route as AuthenticatedBlogIndexRouteImport } from './routes/_authenticated/blog/index'
 import { Route as AuthenticatedBlogSlugRouteImport } from './routes/_authenticated/blog/$slug'
 import { Route as AuthenticatedBlogWriteRouteImport } from './routes/_authenticated/blog/write'
 import { Route as AuthenticatedConsentReferralIdRouteImport } from './routes/_authenticated/consent/$referralId'
+import { Route as AuthenticatedGamesIndexRouteImport } from './routes/_authenticated/games.index'
+import { Route as AuthenticatedGamesGameIdRouteImport } from './routes/_authenticated/games.$gameId'
 import { Route as AuthenticatedMembersMemberIdRouteImport } from './routes/_authenticated/members/$memberId'
 import { Route as AuthenticatedWorkspaceIndexRouteImport } from './routes/_authenticated/workspace/index'
 import { Route as AuthenticatedWorkspaceInstitutionIdRouteImport } from './routes/_authenticated/workspace/$institutionId'
@@ -78,6 +82,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGamesAdminRoute = AuthenticatedGamesAdminRouteImport.update({
+  id: '/games-admin',
+  path: '/games-admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedLinkAccountRoute =
   AuthenticatedLinkAccountRouteImport.update({
     id: '/link-account',
@@ -110,6 +119,12 @@ const AuthenticatedResearchRoute = AuthenticatedResearchRouteImport.update({
   path: '/research',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAcademyCourseIdRoute =
+  AuthenticatedAcademyCourseIdRouteImport.update({
+    id: '/academy/$courseId',
+    path: '/academy/$courseId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBlogIndexRoute = AuthenticatedBlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -129,6 +144,17 @@ const AuthenticatedConsentReferralIdRoute =
   AuthenticatedConsentReferralIdRouteImport.update({
     id: '/consent/$referralId',
     path: '/consent/$referralId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGamesIndexRoute = AuthenticatedGamesIndexRouteImport.update({
+  id: '/games/',
+  path: '/games/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGamesGameIdRoute =
+  AuthenticatedGamesGameIdRouteImport.update({
+    id: '/games/$gameId',
+    path: '/games/$gameId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMembersMemberIdRoute =
@@ -171,19 +197,23 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/cases': typeof AuthenticatedCasesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/games-admin': typeof AuthenticatedGamesAdminRoute
   '/link-account': typeof AuthenticatedLinkAccountRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/referrals': typeof AuthenticatedReferralsRoute
   '/research': typeof AuthenticatedResearchRoute
+  '/academy/$courseId': typeof AuthenticatedAcademyCourseIdRoute
   '/blog/$slug': typeof AuthenticatedBlogSlugRoute
   '/blog/write': typeof AuthenticatedBlogWriteRoute
   '/consent/$referralId': typeof AuthenticatedConsentReferralIdRoute
+  '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
   '/workspace/$institutionId': typeof AuthenticatedWorkspaceInstitutionIdRoute
   '/api/public/notification-delivery': typeof ApiPublicNotificationDeliveryRoute
   '/blog/': typeof AuthenticatedBlogIndexRoute
+  '/games/': typeof AuthenticatedGamesIndexRoute
   '/workspace/': typeof AuthenticatedWorkspaceIndexRoute
   '/blog/edit/$articleId': typeof AuthenticatedBlogEditArticleIdRoute
 }
@@ -196,19 +226,23 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/cases': typeof AuthenticatedCasesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/games-admin': typeof AuthenticatedGamesAdminRoute
   '/link-account': typeof AuthenticatedLinkAccountRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/referrals': typeof AuthenticatedReferralsRoute
   '/research': typeof AuthenticatedResearchRoute
+  '/academy/$courseId': typeof AuthenticatedAcademyCourseIdRoute
   '/blog/$slug': typeof AuthenticatedBlogSlugRoute
   '/blog/write': typeof AuthenticatedBlogWriteRoute
   '/consent/$referralId': typeof AuthenticatedConsentReferralIdRoute
+  '/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
   '/workspace/$institutionId': typeof AuthenticatedWorkspaceInstitutionIdRoute
   '/api/public/notification-delivery': typeof ApiPublicNotificationDeliveryRoute
   '/blog': typeof AuthenticatedBlogIndexRoute
+  '/games': typeof AuthenticatedGamesIndexRoute
   '/workspace': typeof AuthenticatedWorkspaceIndexRoute
   '/blog/edit/$articleId': typeof AuthenticatedBlogEditArticleIdRoute
 }
@@ -223,19 +257,23 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/cases': typeof AuthenticatedCasesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/games-admin': typeof AuthenticatedGamesAdminRoute
   '/_authenticated/link-account': typeof AuthenticatedLinkAccountRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/research': typeof AuthenticatedResearchRoute
+  '/_authenticated/academy/$courseId': typeof AuthenticatedAcademyCourseIdRoute
   '/_authenticated/blog/$slug': typeof AuthenticatedBlogSlugRoute
   '/_authenticated/blog/write': typeof AuthenticatedBlogWriteRoute
   '/_authenticated/consent/$referralId': typeof AuthenticatedConsentReferralIdRoute
+  '/_authenticated/games/$gameId': typeof AuthenticatedGamesGameIdRoute
   '/_authenticated/members/$memberId': typeof AuthenticatedMembersMemberIdRoute
   '/_authenticated/workspace/$institutionId': typeof AuthenticatedWorkspaceInstitutionIdRoute
   '/api/public/notification-delivery': typeof ApiPublicNotificationDeliveryRoute
   '/_authenticated/blog/': typeof AuthenticatedBlogIndexRoute
+  '/_authenticated/games/': typeof AuthenticatedGamesIndexRoute
   '/_authenticated/workspace/': typeof AuthenticatedWorkspaceIndexRoute
   '/_authenticated/blog/edit/$articleId': typeof AuthenticatedBlogEditArticleIdRoute
 }
@@ -250,19 +288,23 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cases'
     | '/dashboard'
+    | '/games-admin'
     | '/link-account'
     | '/messages'
     | '/notifications'
     | '/profile'
     | '/referrals'
     | '/research'
+    | '/academy/$courseId'
     | '/blog/$slug'
     | '/blog/write'
     | '/consent/$referralId'
+    | '/games/$gameId'
     | '/members/$memberId'
     | '/workspace/$institutionId'
     | '/api/public/notification-delivery'
     | '/blog/'
+    | '/games/'
     | '/workspace/'
     | '/blog/edit/$articleId'
   fileRoutesByTo: FileRoutesByTo
@@ -275,19 +317,23 @@ export interface FileRouteTypes {
     | '/admin'
     | '/cases'
     | '/dashboard'
+    | '/games-admin'
     | '/link-account'
     | '/messages'
     | '/notifications'
     | '/profile'
     | '/referrals'
     | '/research'
+    | '/academy/$courseId'
     | '/blog/$slug'
     | '/blog/write'
     | '/consent/$referralId'
+    | '/games/$gameId'
     | '/members/$memberId'
     | '/workspace/$institutionId'
     | '/api/public/notification-delivery'
     | '/blog'
+    | '/games'
     | '/workspace'
     | '/blog/edit/$articleId'
   id:
@@ -301,19 +347,23 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/cases'
     | '/_authenticated/dashboard'
+    | '/_authenticated/games-admin'
     | '/_authenticated/link-account'
     | '/_authenticated/messages'
     | '/_authenticated/notifications'
     | '/_authenticated/profile'
     | '/_authenticated/referrals'
     | '/_authenticated/research'
+    | '/_authenticated/academy/$courseId'
     | '/_authenticated/blog/$slug'
     | '/_authenticated/blog/write'
     | '/_authenticated/consent/$referralId'
+    | '/_authenticated/games/$gameId'
     | '/_authenticated/members/$memberId'
     | '/_authenticated/workspace/$institutionId'
     | '/api/public/notification-delivery'
     | '/_authenticated/blog/'
+    | '/_authenticated/games/'
     | '/_authenticated/workspace/'
     | '/_authenticated/blog/edit/$articleId'
   fileRoutesById: FileRoutesById
@@ -393,6 +443,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/games-admin': {
+      id: '/_authenticated/games-admin'
+      path: '/games-admin'
+      fullPath: '/games-admin'
+      preLoaderRoute: typeof AuthenticatedGamesAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/link-account': {
       id: '/_authenticated/link-account'
       path: '/link-account'
@@ -435,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedResearchRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/academy/$courseId': {
+      id: '/_authenticated/academy/$courseId'
+      path: '/academy/$courseId'
+      fullPath: '/academy/$courseId'
+      preLoaderRoute: typeof AuthenticatedAcademyCourseIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/blog/': {
       id: '/_authenticated/blog/'
       path: '/blog'
@@ -461,6 +525,20 @@ declare module '@tanstack/react-router' {
       path: '/consent/$referralId'
       fullPath: '/consent/$referralId'
       preLoaderRoute: typeof AuthenticatedConsentReferralIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/games/': {
+      id: '/_authenticated/games/'
+      path: '/games'
+      fullPath: '/games/'
+      preLoaderRoute: typeof AuthenticatedGamesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/games/$gameId': {
+      id: '/_authenticated/games/$gameId'
+      path: '/games/$gameId'
+      fullPath: '/games/$gameId'
+      preLoaderRoute: typeof AuthenticatedGamesGameIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/members/$memberId': {
@@ -505,18 +583,22 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCasesRoute: typeof AuthenticatedCasesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedGamesAdminRoute: typeof AuthenticatedGamesAdminRoute
   AuthenticatedLinkAccountRoute: typeof AuthenticatedLinkAccountRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
   AuthenticatedResearchRoute: typeof AuthenticatedResearchRoute
+  AuthenticatedAcademyCourseIdRoute: typeof AuthenticatedAcademyCourseIdRoute
   AuthenticatedBlogSlugRoute: typeof AuthenticatedBlogSlugRoute
   AuthenticatedBlogWriteRoute: typeof AuthenticatedBlogWriteRoute
   AuthenticatedConsentReferralIdRoute: typeof AuthenticatedConsentReferralIdRoute
+  AuthenticatedGamesGameIdRoute: typeof AuthenticatedGamesGameIdRoute
   AuthenticatedMembersMemberIdRoute: typeof AuthenticatedMembersMemberIdRoute
   AuthenticatedWorkspaceInstitutionIdRoute: typeof AuthenticatedWorkspaceInstitutionIdRoute
   AuthenticatedBlogIndexRoute: typeof AuthenticatedBlogIndexRoute
+  AuthenticatedGamesIndexRoute: typeof AuthenticatedGamesIndexRoute
   AuthenticatedWorkspaceIndexRoute: typeof AuthenticatedWorkspaceIndexRoute
   AuthenticatedBlogEditArticleIdRoute: typeof AuthenticatedBlogEditArticleIdRoute
 }
@@ -525,19 +607,23 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCasesRoute: AuthenticatedCasesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedGamesAdminRoute: AuthenticatedGamesAdminRoute,
   AuthenticatedLinkAccountRoute: AuthenticatedLinkAccountRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
   AuthenticatedResearchRoute: AuthenticatedResearchRoute,
+  AuthenticatedAcademyCourseIdRoute: AuthenticatedAcademyCourseIdRoute,
   AuthenticatedBlogSlugRoute: AuthenticatedBlogSlugRoute,
   AuthenticatedBlogWriteRoute: AuthenticatedBlogWriteRoute,
   AuthenticatedConsentReferralIdRoute: AuthenticatedConsentReferralIdRoute,
+  AuthenticatedGamesGameIdRoute: AuthenticatedGamesGameIdRoute,
   AuthenticatedMembersMemberIdRoute: AuthenticatedMembersMemberIdRoute,
   AuthenticatedWorkspaceInstitutionIdRoute:
     AuthenticatedWorkspaceInstitutionIdRoute,
   AuthenticatedBlogIndexRoute: AuthenticatedBlogIndexRoute,
+  AuthenticatedGamesIndexRoute: AuthenticatedGamesIndexRoute,
   AuthenticatedWorkspaceIndexRoute: AuthenticatedWorkspaceIndexRoute,
   AuthenticatedBlogEditArticleIdRoute: AuthenticatedBlogEditArticleIdRoute,
 }

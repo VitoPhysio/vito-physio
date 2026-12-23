@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
+  Gamepad2,
   ChartColumn,
   ClipboardList,
   Home,
@@ -150,6 +151,8 @@ export function AppHeader({
   const items = useMemo<QuickMenuItem[]>(() => {
     const role = data?.role ?? "athlete";
     const nav: QuickMenuItem[] = [
+      { key: "games", label: "Games & Academy", description: "Play, learn and track progress", icon: Gamepad2, to: "/games" },
+      { key: "games-admin", label: "Games administration", description: "For authorised Games team members", icon: ShieldCheck, to: "/games-admin" },
       {
         key: "dashboard",
         label: "Dashboard",

@@ -41,6 +41,7 @@ export type PublicGameQuestion = Omit<GameQuestion, "explanation" | "content"> &
 
 export type GameSummary = {
   id: string;
+  updated_at: string;
   slug: string;
   title: string;
   description: string;
@@ -90,7 +91,7 @@ export type CourseSummary = {
 export type AnswerFeedback = {
   earned: number;
   correct: boolean;
-  correctAnswer: unknown;
+  correctAnswer: string | string[] | Record<string, string>;
 };
 
 const normalise = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -138,7 +139,7 @@ export function toPublicQuestion(question: GameQuestion, mediaUrl: string | null
   } as PublicGameQuestion;
 }
 
-export function correctAnswerFor(question: GameQuestion): unknown {
+export function correctAnswerFor(question: GameQuestion): string | string[] | Record<string, string> {
   if (question.question_type === "matching") {
     return Object.fromEntries((question.content.pairs ?? []).map((pair) => [pair.left, pair.right]));
   }

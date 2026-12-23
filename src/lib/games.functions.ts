@@ -11,6 +11,7 @@ import {
   type GameAdminRole,
   type GameQuestion,
   type GameSummary,
+  type PublicGameQuestion,
 } from "@/lib/games";
 
 type AuthContext = { supabase: any; userId: string };
@@ -50,7 +51,7 @@ async function signMedia(admin: any, path: string | null) {
   return data.signedUrl;
 }
 
-const answerSchema = z.record(z.string(), z.unknown());
+const answerSchema = z.record(z.string(), z.union([z.string(), z.boolean(), z.array(z.string()), z.record(z.string(), z.string())]));
 const idSchema = z.object({ id: z.string().uuid() });
 const contentStatusSchema = z.enum(["draft", "in_review", "published", "archived"]);
 
@@ -289,7 +290,7 @@ export const submitGameAttempt = createServerFn({ method: "POST" })
       if (!previousChallenge?.length) bonusXp += challengeResult.data.xp_bonus;
     }
     const passedCourse = Boolean(courseResult.data && percentage >= courseResult.data.pass_mark && !completionResult.data);
-    if (passedCourse) bonusXp += courseResult.data.xp_reward;
+    if (passedCourse && courseResult.data) bonusXp += courseResult.data.xp_reward;
 
     const { data: attempt, error: attemptError } = await supabaseAdmin.from("game_attempts").insert({
       user_id: ctx.userId,
@@ -308,10 +309,10 @@ export const submitGameAttempt = createServerFn({ method: "POST" })
       if (attemptError.code === "23505") throw new Error("A reward for this activity was already recorded. Please return to Games and start again.");
       throw new Error("Your score could not be saved. Please try again.");
     }
-    if (passedCourse) {
+    if (passedCourse && courseResult.data) {
       const { error: completionError } = await supabaseAdmin.from("course_completions").insert({
         user_id: ctx.userId,
-        course_id: data.courseId,
+        course_id: courseResult.data.id,
         attempt_id: attempt.id,
         badge_name: `${courseResult.data.title} completion`,
       });
@@ -386,10 +387,10 @@ export const getGamesAdmin = createServerFn({ method: "GET" })
       permissions.superAdmin ? supabaseAdmin.from("game_admin_roles").select("user_id, role, created_at") : Promise.resolve({ data: [], error: null }),
     ]);
     for (const result of [games, courses, analytics, questions, modules, lessons, challenges, roles]) throwIf(result.error, "Games administration data could not be loaded.");
-    let team: unknown[] = [];
+    let team: { user_id: string; role: string; profile: { id: string; full_name: string | null; email: string | null; account_code: string } | null }[] = [];
     if (permissions.superAdmin && roles.data?.length) {
       const { data: profiles } = await supabaseAdmin.from("profiles").select("id, full_name, email, account_code").in("id", roles.data.map((row: { user_id: string }) => row.user_id));
-      team = roles.data.map((row: { user_id: string; role: GameAdminRole }) => ({ ...row, profile: profiles?.find((profile: { id: string }) => profile.id === row.user_id) ?? null }));
+      team = roles.data.map((row: { user_id: string; role: string }) => ({ ...row, profile: profiles?.find((profile: { id: string }) => profile.id === row.user_id) ?? null }));
     }
     return {
       permissions,
@@ -445,7 +446,7 @@ export const saveGame = createServerFn({ method: "POST" })
     }
     if (data.questions.length) {
       const { error: questionError } = await supabaseAdmin.from("game_questions").upsert(data.questions.map((question, index) => ({
-        id: questionIds[index],
+        id: questionIds[index]!,
         game_id: gameId,
         sort_order: index + 1,
         question_type: question.questionType,
@@ -562,7 +563,7 @@ export const saveCourse = createServerFn({ method: "POST" })
       const lessonIds = module.lessons.map((lesson) => lesson.id ?? crypto.randomUUID());
       if (module.lessons.length) {
         const { error: lessonError } = await supabaseAdmin.from("course_lessons").upsert(module.lessons.map((lesson, lessonIndex) => ({
-          id: lessonIds[lessonIndex], module_id: moduleId, title: lesson.title, content: lesson.content,
+          id: lessonIds[lessonIndex]!, module_id: moduleId, title: lesson.title, content: lesson.content,
           key_points: lesson.keyPoints, media_path: lesson.mediaPath ?? null, media_kind: lesson.mediaKind ?? null,
           resource_path: lesson.resourcePath ?? null, references_text: lesson.referencesText ?? null,
           duration_minutes: lesson.durationMinutes ?? null, sort_order: lessonIndex + 1,
