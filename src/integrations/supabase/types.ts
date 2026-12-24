@@ -831,6 +831,7 @@ export type Database = {
           scheduled_at: string | null
           status: string
           updated_at: string
+          whatsapp_updates_opt_in: boolean
         }
         ComputedFields: never
         Insert: {
@@ -852,6 +853,7 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
+          whatsapp_updates_opt_in?: boolean
         }
         Update: {
           accepted_mode?: string | null
@@ -872,6 +874,7 @@ export type Database = {
           scheduled_at?: string | null
           status?: string
           updated_at?: string
+          whatsapp_updates_opt_in?: boolean
         }
         Relationships: [
           {
@@ -2159,6 +2162,7 @@ export type Database = {
           attachment_path: string | null
           attachment_size: number | null
           body: string
+          consultation_request_id: string | null
           conversation_id: string
           created_at: string
           deleted_at: string | null
@@ -2174,6 +2178,7 @@ export type Database = {
           attachment_path?: string | null
           attachment_size?: number | null
           body: string
+          consultation_request_id?: string | null
           conversation_id: string
           created_at?: string
           deleted_at?: string | null
@@ -2188,6 +2193,7 @@ export type Database = {
           attachment_path?: string | null
           attachment_size?: number | null
           body?: string
+          consultation_request_id?: string | null
           conversation_id?: string
           created_at?: string
           deleted_at?: string | null
@@ -2197,6 +2203,13 @@ export type Database = {
           sender_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_consultation_request_id_fkey"
+            columns: ["consultation_request_id"]
+            isOneToOne: false
+            referencedRelation: "consultation_requests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messages_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -3750,6 +3763,7 @@ export type Database = {
         Args: { _category: string; _user_id: string }
         Returns: boolean
       }
+      open_consultation_conversation: { Args: { _id: string }; Returns: string }
       professional_referral_detail: {
         Args: { _referral: string }
         Returns: Json

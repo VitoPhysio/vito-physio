@@ -16,7 +16,8 @@ export function GamePlayer({ detail, challengeId, courseId }: { detail: Awaited<
   const client = useQueryClient();
   const start = useMutation({ mutationFn: useServerFn(startGameSession), onError: (error) => toast.error(error.message) });
   const submit = useMutation({ mutationFn: useServerFn(submitGameAttempt), onSuccess: () => { void client.invalidateQueries({ queryKey: ['games-overview'] }); void client.invalidateQueries({ queryKey: ['game', detail.game.id] }); }, onError: (error) => toast.error(error.message) });
-  const check = useMutation({ mutationFn: useServerFn(checkGameAnswer), onSuccess: (result, variables) => setFeedback((old) => ({ ...old, [variables.data.questionId]: result })), onError: (error) => toast.error(error.message) });
+  const checkAnswer = useServerFn(checkGameAnswer);
+  const check = useMutation({ mutationFn: (variables: NonNullable<Parameters<typeof checkGameAnswer>[0]>) => checkAnswer(variables), onSuccess: (result, variables) => setFeedback((old) => ({ ...old, [variables.data.questionId]: result })), onError: (error) => toast.error(error.message) });
   useEffect(() => { if (!start.data || submit.data) return; const update = () => setRemaining(Math.max(0, Math.ceil((new Date(start.data.expires_at).getTime() - Date.now()) / 1000))); update(); const timer = setInterval(update, 1000); return () => clearInterval(timer); }, [start.data, submit.data]);
   function answer(question: PublicGameQuestion, value: Answer) { setAnswers((old) => ({ ...old, [question.id]: value })); }
   const game = detail.game;

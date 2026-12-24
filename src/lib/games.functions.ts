@@ -1,3 +1,4 @@
+import { gameInput, courseInput, type GameDraft, type CourseDraft } from "./games-input";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -54,90 +55,6 @@ async function signMedia(admin: any, path: string | null) {
 const answerSchema = z.record(z.string(), z.union([z.string(), z.boolean(), z.array(z.string()), z.record(z.string(), z.string())]));
 const idSchema = z.object({ id: z.string().uuid() });
 const contentStatusSchema = z.enum(["draft", "in_review", "published", "archived"]);
-
-const questionInput = z.object({
-  id: z.string().uuid().optional(),
-  questionType: z.enum(GAME_TYPES),
-  prompt: z.string().trim().min(3).max(2000),
-  explanation: z.string().trim().max(5000).default(""),
-  points: z.number().int().min(0).max(100).default(10),
-  mediaPath: z.string().max(500).nullable().optional(),
-  content: z.object({
-    options: z.array(z.string().trim().min(1)).default([]),
-    correct: z.union([z.string(), z.array(z.string())]).optional(),
-    accepted: z.array(z.string()).default([]),
-    pairs: z.array(z.object({ left: z.string().trim().min(1), right: z.string().trim().min(1) })).default([]),
-  }),
-}).superRefine((question, ctx) => {
-  const { questionType, content } = question;
-  const add = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message });
-  if (["multiple_choice", "multiple_select", "image_identification", "scenario"].includes(questionType)) {
-    if (content.options.length < 2) add("Add at least two answer choices.");
-    const correct = Array.isArray(content.correct) ? content.correct : [content.correct];
-    if (!correct.filter(Boolean).length) add("Choose the correct answer.");
-    if (correct.some((answer) => answer && !content.options.includes(answer))) add("Correct answers must come from the choices.");
-  }
-  if (questionType === "multiple_select" && (!Array.isArray(content.correct) || content.correct.length < 1)) add("Choose at least one correct answer.");
-  if (questionType === "true_false" && content.correct !== "True" && content.correct !== "False") add("Choose True or False as the answer.");
-  if (questionType === "matching" && content.pairs.length < 2) add("Add at least two matching pairs.");
-  if (questionType === "ordering" && content.options.length < 2) add("Add at least two steps in their correct order.");
-  if (questionType === "fill_blank" && (typeof content.correct !== "string" || !content.correct.trim())) add("Add the accepted answer.");
-});
-
-const gameInput = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(3).max(160),
-  description: z.string().trim().min(10).max(3000),
-  category: z.string().trim().min(2).max(100),
-  gameType: z.enum(GAME_TYPES),
-  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
-  instructions: z.string().trim().min(10).max(3000),
-  xpReward: z.number().int().min(0).max(1000),
-  timeLimitSeconds: z.number().int().min(10).max(7200).nullable().optional(),
-  healthRelated: z.boolean(),
-  status: z.enum(["draft", "in_review", "archived"]),
-  coverPath: z.string().max(500).nullable().optional(),
-  authorName: z.string().trim().max(160).nullable().optional(),
-  version: z.string().trim().min(1).max(30),
-  referencesText: z.string().trim().max(5000).nullable().optional(),
-  questions: z.array(questionInput).max(100),
-});
-
-const lessonInput = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(3).max(180),
-  content: z.string().max(30000).default(""),
-  keyPoints: z.array(z.string().trim().min(1)).max(20).default([]),
-  mediaPath: z.string().max(500).nullable().optional(),
-  mediaKind: z.enum(["image", "video", "document"]).nullable().optional(),
-  resourcePath: z.string().max(500).nullable().optional(),
-  referencesText: z.string().max(5000).nullable().optional(),
-  durationMinutes: z.number().int().min(1).max(600).nullable().optional(),
-});
-const moduleInput = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(3).max(180),
-  description: z.string().max(3000).default(""),
-  lessons: z.array(lessonInput).max(50).default([]),
-});
-const courseInput = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(3).max(180),
-  summary: z.string().trim().min(10).max(1000),
-  description: z.string().max(10000).default(""),
-  category: z.string().trim().min(2).max(100),
-  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
-  passMark: z.number().int().min(0).max(100),
-  xpReward: z.number().int().min(0).max(2000),
-  healthRelated: z.boolean(),
-  status: z.enum(["draft", "in_review", "archived"]),
-  coverPath: z.string().max(500).nullable().optional(),
-  finalGameId: z.string().uuid().nullable().optional(),
-  authorName: z.string().trim().max(160).nullable().optional(),
-  version: z.string().trim().min(1).max(30),
-  referencesText: z.string().max(5000).nullable().optional(),
-  modules: z.array(moduleInput).max(50),
-});
 
 export const getGamesOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -238,7 +155,7 @@ export const startGameSession = createServerFn({ method: "POST" })
 
 export const checkGameAnswer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => z.object({ gameId: z.string().uuid(), questionId: z.string().uuid(), answer: z.unknown() }).parse(data))
+  .inputValidator((data: { gameId: string; questionId: string; answer: unknown }) => z.object({ gameId: z.string().uuid(), questionId: z.string().uuid(), answer: z.unknown() }).parse(data))
   .handler(async ({ data, context }) => {
     const ctx = context as AuthContext;
     await loadPlayableGame(ctx, data.gameId);
@@ -407,7 +324,7 @@ export const getGamesAdmin = createServerFn({ method: "GET" })
 
 export const saveGame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => gameInput.parse(data))
+  .inputValidator((data: GameDraft) => gameInput.parse(data))
   .handler(async ({ data, context }) => {
     const ctx = context as AuthContext;
     await requirePermission(ctx, "content");
@@ -510,7 +427,7 @@ export const setGameStatus = createServerFn({ method: "POST" })
 
 export const saveCourse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => courseInput.parse(data))
+  .inputValidator((data: CourseDraft) => courseInput.parse(data))
   .handler(async ({ data, context }) => {
     const ctx = context as AuthContext;
     await requirePermission(ctx, "content");
@@ -653,7 +570,7 @@ export const setGameAdminRole = createServerFn({ method: "POST" })
 
 export const uploadGameMedia = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data) => {
+  .inputValidator((data: FormData) => {
     if (!(data instanceof FormData)) throw new Error("Choose a media file.");
     const file = data.get("file");
     if (!(file instanceof File)) throw new Error("Choose a media file.");
