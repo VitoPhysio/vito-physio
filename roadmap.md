@@ -1,5 +1,11 @@
 # Roadmap
 
+## APK / Vercel workspace loading
+- [x] Stop failed account-detail requests from silently switching dashboard identity; show a retryable error instead of endless loading.
+- [x] Keep failed institution-membership requests separate from access denial; add retry controls for membership and overview figures.
+- [x] Check three failed-request recovery paths in a phone-width browser with isolated responses; all 168 existing tests and deployment type checks pass.
+- [ ] Reproduce and resolve the owner's exact signed-in error. Blocked: account/workspace type and full error screenshot are requested; external Supabase signed-in testing is unavailable here.
+
 ## Meeting scheduling
 - [ ] Replace calendar-link scheduling with Google Meet links and free-form meeting notes.
 - [ ] Show scheduled consultations and joining details in the athlete dashboard.

@@ -55,13 +55,18 @@ function Dashboard() {
   );
   const [sort, setSort] = useState<CaseSort>("newest");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["dashboard", user.id],
+    retry: 1,
     queryFn: async () => {
-      const [{ data: profile }, { data: roles }] = await Promise.all([
+      const [profileResult, rolesResult] = await Promise.all([
         supabase.from("profiles").select("full_name, avatar_path").eq("id", user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id),
       ]);
+      if (profileResult.error) throw profileResult.error;
+      if (rolesResult.error) throw rolesResult.error;
+      const profile = profileResult.data;
+      const roles = rolesResult.data;
       const role = roles?.[0]?.role ?? "athlete";
       const staff = STAFF.includes(role);
       const clinician = role === "clinical_professional" || role === "clinical_supervisor";
@@ -142,6 +147,21 @@ function Dashboard() {
       };
     },
   });
+
+  if (isError) {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 px-5 py-16 text-center" role="alert">
+        <h1 className="text-xl font-bold">Your dashboard could not be loaded</h1>
+        <p className="text-sm text-muted-foreground">
+          We could not retrieve your account details. Check your connection and try again.
+        </p>
+        <Button disabled={isFetching} onClick={() => void refetch()}>
+          {isFetching ? "Retrying…" : "Retry dashboard"}
+        </Button>
+        <Button asChild variant="outline" className="ml-2"><Link to="/">Go home</Link></Button>
+      </main>
+    );
+  }
 
   if (isLoading || !data) {
     return (

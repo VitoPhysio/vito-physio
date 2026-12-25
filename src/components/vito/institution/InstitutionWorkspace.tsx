@@ -65,7 +65,7 @@ type Overview = {
 };
 
 export function InstitutionWorkspace({ institutionId, section, athleteId }: { institutionId: string; section: WorkspaceSection; athleteId?: string | undefined }) {
-  const { data: institutions, isLoading } = useMyInstitutions();
+  const { data: institutions, isLoading, isError, refetch, isFetching } = useMyInstitutions();
   const navigate = useNavigate();
   const viewerId = useRouteContext({ from: "/_authenticated" }).user.id;
   const current = institutions?.find((i) => i.id === institutionId);
@@ -79,6 +79,15 @@ export function InstitutionWorkspace({ institutionId, section, athleteId }: { in
       <div className="grid min-h-[50vh] place-items-center">
         <VitoLoadingMark />
       </div>
+    );
+
+  if (isError)
+    return (
+      <main className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center" role="alert">
+        <h1 className="text-xl font-bold">Your workspace could not be loaded</h1>
+        <p className="text-sm text-muted-foreground">Check your connection and try again. Your institution membership has not been changed.</p>
+        <Button disabled={isFetching} onClick={() => void refetch()}>{isFetching ? "Retrying…" : "Retry workspace"}</Button>
+      </main>
     );
 
   if (!current)
@@ -161,7 +170,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: number | str
 }
 
 function OverviewPanel({ institutionId, canReview, onReview }: { institutionId: string; canReview: boolean; onReview: () => void }) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["institution-overview", institutionId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("institution_overview", { _school: institutionId });
@@ -170,7 +179,12 @@ function OverviewPanel({ institutionId, canReview, onReview }: { institutionId: 
     },
   });
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading institution figures…</p>;
-  if (error || !data) return <p className="text-sm text-destructive">Could not load figures: {error?.message}</p>;
+  if (error || !data) return (
+    <section className="space-y-3 rounded-2xl border bg-card p-4" role="alert">
+      <p className="text-sm text-destructive">Institution figures could not be loaded. You can still use the other workspace sections.</p>
+      <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>{isFetching ? "Retrying…" : "Retry figures"}</Button>
+    </section>
+  );
   const max = Math.max(1, ...data.sports.map((s) => s.count));
   return (
     <section className="space-y-5">

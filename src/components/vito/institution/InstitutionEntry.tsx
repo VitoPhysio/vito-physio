@@ -22,6 +22,7 @@ import {
 export function useMyInstitutions() {
   return useQuery({
     queryKey: ["my-institutions"],
+    retry: 1,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("my_institutions");
       if (error) throw error;
@@ -42,7 +43,7 @@ function VerificationBadge({ status }: { status: string }) {
 
 /** Workspace entry: choose an institution, or join / register one. */
 export function InstitutionEntry({ addMode }: { addMode: boolean }) {
-  const { data: institutions, isLoading, error } = useMyInstitutions();
+  const { data: institutions, isLoading, error, refetch, isFetching } = useMyInstitutions();
   const navigate = useNavigate();
 
   function open(id: string) {
@@ -56,7 +57,13 @@ export function InstitutionEntry({ addMode }: { addMode: boolean }) {
         <VitoLoadingMark />
       </div>
     );
-  if (error) return <p className="p-6 text-destructive">Could not load your institutions: {error.message}</p>;
+  if (error) return (
+    <main className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center" role="alert">
+      <h1 className="text-xl font-bold">Your institutions could not be loaded</h1>
+      <p className="text-sm text-muted-foreground">Check your connection and try again.</p>
+      <Button disabled={isFetching} onClick={() => void refetch()}>{isFetching ? "Retrying…" : "Retry institutions"}</Button>
+    </main>
+  );
 
   const list = orderByLastOpened(institutions ?? [], typeof window === "undefined" ? null : localStorage.getItem(LAST_INSTITUTION_KEY));
   const showChooser = list.length > 0 && !addMode;
