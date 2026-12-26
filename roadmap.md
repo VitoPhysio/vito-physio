@@ -109,8 +109,11 @@
 - [ ] Live site (Vercel) needs the AI key before the summary works there — waits on the owner.
 
 ## VITO Games and Academy
-- [ ] Replace the Home Learn placeholder with the Games centre and reusable database-driven activity engine.
-- [ ] Add server-scored attempts, XP, daily challenges, anonymous leaderboards and learning progress.
-- [ ] Add Academy course outlines, lesson delivery, final assessments and review-safe completion badges.
-- [ ] Add protected Games administration for content, clinical review, challenges, media, analytics and team permissions.
-- [ ] Test scoring, permissions, publishing rules and responsive screens; verify real signed-in play and administration. Blocked: external authenticated test session unavailable.
+- [x] Replace the Home Learn placeholder with the Games centre and reusable database-driven activity engine.
+- [x] Add server-scored attempts, XP, daily challenges, anonymous leaderboards and learning progress.
+- [x] Add Academy course outlines, lesson delivery, final assessments and review-safe completion badges.
+- [x] Add protected Games administration for content, clinical review, challenges, media, analytics and team permissions.
+- [x] Add draft-safe duplicate and remove actions for games and courses; preserve learning history and course assessment references.
+- [x] Polish the Games home, shared Academy/player layout, progress cards and content status presentation.
+- [x] Fix current Games build/type errors; all 170 project tests and the platform build check pass.
+- [ ] Verify real signed-in play, duplication/removal and administration. Blocked: external authenticated test session unavailable.

@@ -9,6 +9,8 @@ import {
   slugify,
   toPublicQuestion,
   xpForAttempt,
+  duplicateContentTitle,
+  contentRemovalBlockReason,
   type GameAdminRole,
   type GameQuestion,
   type GameSummary,
@@ -425,6 +427,92 @@ export const setGameStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+
+export const duplicateGame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => idSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthContext;
+    await requirePermission(ctx, "content");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: source, error: sourceError } = await supabaseAdmin.from("games").select("*").eq("id", data.id).maybeSingle();
+    if (sourceError || !source) throw new Error("The game to duplicate could not be found.");
+    const { data: sourceQuestions, error: questionsError } = await supabaseAdmin.from("game_questions").select("*").eq("game_id", data.id).order("sort_order");
+    if (questionsError) throw new Error("The game questions could not be copied.");
+
+    const gameId = crypto.randomUUID();
+    const { error: insertError } = await supabaseAdmin.from("games").insert({
+      id: gameId,
+      slug: `${slugify(duplicateContentTitle(source.title))}-${gameId.slice(0, 8)}`,
+      title: duplicateContentTitle(source.title),
+      description: source.description,
+      category: source.category,
+      game_type: source.game_type,
+      difficulty: source.difficulty,
+      instructions: source.instructions,
+      xp_reward: source.xp_reward,
+      time_limit_seconds: source.time_limit_seconds,
+      health_related: source.health_related,
+      status: "draft",
+      cover_path: source.cover_path,
+      author_name: source.author_name,
+      clinical_reviewer_id: null,
+      clinical_reviewer_name: null,
+      reviewed_at: null,
+      next_review_at: null,
+      published_at: null,
+      version: source.version,
+      references_text: source.references_text,
+      created_by: ctx.userId,
+    });
+    if (insertError) throw new Error("The game could not be duplicated.");
+
+    const questionRows = (sourceQuestions ?? []).map((question: { question_type: string; prompt: string; explanation: string; points: number; media_path: string | null; content: unknown }, index: number) => ({
+      id: crypto.randomUUID(),
+      game_id: gameId,
+      sort_order: index + 1,
+      question_type: question.question_type as GameQuestion["question_type"],
+      prompt: question.prompt,
+      explanation: question.explanation,
+      points: question.points,
+      media_path: question.media_path,
+      content: question.content as GameQuestion["content"],
+    }));
+    if (questionRows.length) {
+      const { error } = await supabaseAdmin.from("game_questions").insert(questionRows);
+      if (error) {
+        await supabaseAdmin.from("games").delete().eq("id", gameId);
+        throw new Error("The game could not be duplicated completely. Please try again.");
+      }
+    }
+    return { id: gameId };
+  });
+
+export const deleteGame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => idSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthContext;
+    await requirePermission(ctx, "content");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [game, attempts, courseReferences] = await Promise.all([
+      supabaseAdmin.from("games").select("status").eq("id", data.id).maybeSingle(),
+      supabaseAdmin.from("game_attempts").select("id", { count: "exact", head: true }).eq("game_id", data.id),
+      supabaseAdmin.from("courses").select("id", { count: "exact", head: true }).eq("final_game_id", data.id),
+    ]);
+    if (game.error || attempts.error || courseReferences.error) throw new Error("The game could not be checked for safe removal.");
+    if (!game.data) throw new Error("Game not found.");
+    const blocked = contentRemovalBlockReason({
+      status: game.data.status as GameSummary["status"],
+      learningRecords: attempts.count ?? 0,
+      references: courseReferences.count ?? 0,
+    });
+    if (blocked) throw new Error(blocked);
+    const { error } = await supabaseAdmin.from("games").delete().eq("id", data.id);
+    if (error) throw new Error("The game could not be removed. Archive it instead if it has learning history.");
+    return { ok: true };
+  });
+
 export const saveCourse = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: CourseDraft) => courseInput.parse(data))
@@ -532,6 +620,125 @@ export const setCourseStatus = createServerFn({ method: "POST" })
     }
     const { error } = await supabaseAdmin.from("courses").update({ status: data.status, published_at: data.status === "published" ? new Date().toISOString() : null }).eq("id", data.id);
     if (error) throw new Error("The course status could not be changed.");
+    return { ok: true };
+  });
+
+
+export const duplicateCourse = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => idSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthContext;
+    await requirePermission(ctx, "content");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: source, error: sourceError } = await supabaseAdmin.from("courses").select("*").eq("id", data.id).maybeSingle();
+    if (sourceError || !source) throw new Error("The course to duplicate could not be found.");
+    const { data: modules, error: modulesError } = await supabaseAdmin.from("course_modules").select("*").eq("course_id", data.id).order("sort_order");
+    if (modulesError) throw new Error("The course modules could not be copied.");
+    const sourceModules = (modules ?? []) as { id: string; title: string; description: string; sort_order: number }[];
+    const sourceModuleIds = sourceModules.map((module) => module.id);
+    const lessonsResult = sourceModuleIds.length
+      ? await supabaseAdmin.from("course_lessons").select("*").in("module_id", sourceModuleIds).order("sort_order")
+      : { data: [], error: null };
+    if (lessonsResult.error) throw new Error("The course lessons could not be copied.");
+    const sourceLessons = (lessonsResult.data ?? []) as {
+      module_id: string;
+      title: string;
+      content: string;
+      key_points: string[];
+      media_path: string | null;
+      media_kind: "image" | "video" | "document" | null;
+      resource_path: string | null;
+      references_text: string | null;
+      duration_minutes: number | null;
+      sort_order: number;
+    }[];
+
+    const courseId = crypto.randomUUID();
+    const title = duplicateContentTitle(source.title, 180);
+    const { error: insertError } = await supabaseAdmin.from("courses").insert({
+      id: courseId,
+      slug: `${slugify(title)}-${courseId.slice(0, 8)}`,
+      title,
+      summary: source.summary,
+      description: source.description,
+      category: source.category,
+      difficulty: source.difficulty,
+      pass_mark: source.pass_mark,
+      xp_reward: source.xp_reward,
+      health_related: source.health_related,
+      status: "draft",
+      cover_path: source.cover_path,
+      final_game_id: source.final_game_id,
+      author_name: source.author_name,
+      clinical_reviewer_id: null,
+      clinical_reviewer_name: null,
+      reviewed_at: null,
+      next_review_at: null,
+      published_at: null,
+      version: source.version,
+      references_text: source.references_text,
+      created_by: ctx.userId,
+    });
+    if (insertError) throw new Error("The course could not be duplicated.");
+
+    const moduleIdMap = new Map<string, string>();
+    const moduleRows = sourceModules.map((module, index) => {
+      const id = crypto.randomUUID();
+      moduleIdMap.set(module.id, id);
+      return { id, course_id: courseId, title: module.title, description: module.description, sort_order: index + 1 };
+    });
+    if (moduleRows.length) {
+      const { error } = await supabaseAdmin.from("course_modules").insert(moduleRows);
+      if (error) {
+        await supabaseAdmin.from("courses").delete().eq("id", courseId);
+        throw new Error("The course could not be duplicated completely. Please try again.");
+      }
+    }
+    const lessonRows = sourceLessons.map((lesson) => ({
+      id: crypto.randomUUID(),
+      module_id: moduleIdMap.get(lesson.module_id)!,
+      title: lesson.title,
+      content: lesson.content,
+      key_points: lesson.key_points,
+      media_path: lesson.media_path,
+      media_kind: lesson.media_kind,
+      resource_path: lesson.resource_path,
+      references_text: lesson.references_text,
+      duration_minutes: lesson.duration_minutes,
+      sort_order: lesson.sort_order,
+    }));
+    if (lessonRows.length) {
+      const { error } = await supabaseAdmin.from("course_lessons").insert(lessonRows);
+      if (error) {
+        await supabaseAdmin.from("courses").delete().eq("id", courseId);
+        throw new Error("The course could not be duplicated completely. Please try again.");
+      }
+    }
+    return { id: courseId };
+  });
+
+export const deleteCourse = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => idSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const ctx = context as AuthContext;
+    await requirePermission(ctx, "content");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [course, attempts, completions] = await Promise.all([
+      supabaseAdmin.from("courses").select("status").eq("id", data.id).maybeSingle(),
+      supabaseAdmin.from("game_attempts").select("id", { count: "exact", head: true }).eq("course_id", data.id),
+      supabaseAdmin.from("course_completions").select("id", { count: "exact", head: true }).eq("course_id", data.id),
+    ]);
+    if (course.error || attempts.error || completions.error) throw new Error("The course could not be checked for safe removal.");
+    if (!course.data) throw new Error("Course not found.");
+    const blocked = contentRemovalBlockReason({
+      status: course.data.status as GameSummary["status"],
+      learningRecords: (attempts.count ?? 0) + (completions.count ?? 0),
+    });
+    if (blocked) throw new Error(blocked);
+    const { error } = await supabaseAdmin.from("courses").delete().eq("id", data.id);
+    if (error) throw new Error("The course could not be removed. Archive it instead if it has learning history.");
     return { ok: true };
   });
 

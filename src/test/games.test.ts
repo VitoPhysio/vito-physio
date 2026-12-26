@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correctAnswerFor, deterministicShuffle, levelForXp, scoreAnswer, slugify, toPublicQuestion, xpForAttempt, type GameQuestion, type GameType } from "@/lib/games";
+import { contentRemovalBlockReason, correctAnswerFor, deterministicShuffle, duplicateContentTitle, levelForXp, scoreAnswer, slugify, toPublicQuestion, xpForAttempt, type GameQuestion, type GameType } from "@/lib/games";
 
 function question(question_type: GameType, content: GameQuestion["content"], answer?: unknown) {
   return {
@@ -55,6 +55,19 @@ describe("database-driven game scoring", () => {
     expect(xpForAttempt(40, 75, false)).toBe(30);
     expect(xpForAttempt(40, 100, true)).toBe(0);
     expect(xpForAttempt(40, 150, false)).toBe(40);
+  });
+
+
+  it("creates bounded copy names without carrying a long title over the database limit", () => {
+    expect(duplicateContentTitle("Sports Trivia")).toBe("Sports Trivia (Copy)");
+    expect(duplicateContentTitle("A".repeat(160))).toHaveLength(160);
+  });
+
+  it("protects learning history and course references from permanent removal", () => {
+    expect(contentRemovalBlockReason({ status: "archived", learningRecords: 1 })).toContain("Archive");
+    expect(contentRemovalBlockReason({ status: "draft", learningRecords: 0, references: 1 })).toContain("course assessment");
+    expect(contentRemovalBlockReason({ status: "published", learningRecords: 0 })).toContain("Archive");
+    expect(contentRemovalBlockReason({ status: "draft", learningRecords: 0 })).toBeNull();
   });
 
   it("uses 300 XP levels and creates safe slugs", () => {

@@ -202,6 +202,28 @@ export function levelForXp(xp: number) {
   };
 }
 
+export function duplicateContentTitle(title: string, maxLength = 160) {
+  const suffix = " (Copy)";
+  const stem = title.trim().slice(0, Math.max(1, maxLength - suffix.length)).trimEnd();
+  return `${stem}${suffix}`;
+}
+
+/** Delete only unused drafts/archives; learning history and course references must be preserved. */
+export function contentRemovalBlockReason({
+  status,
+  learningRecords,
+  references = 0,
+}: {
+  status: ContentStatus;
+  learningRecords: number;
+  references?: number;
+}) {
+  if (learningRecords > 0) return "Learning history exists. Archive this content instead of deleting it.";
+  if (references > 0) return "This game is used as a course assessment. Choose another assessment first.";
+  if (status !== "draft" && status !== "archived") return "Archive this content before deleting it.";
+  return null;
+}
+
 export function slugify(value: string) {
   return value
     .normalize("NFKD")
