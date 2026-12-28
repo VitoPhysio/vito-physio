@@ -117,3 +117,12 @@
 - [x] Polish the Games home, shared Academy/player layout, progress cards and content status presentation.
 - [x] Fix current Games build/type errors; all 170 project tests and the platform build check pass.
 - [ ] Verify real signed-in play, duplication/removal and administration. Blocked: external authenticated test session unavailable.
+
+## Games design improvements
+- [x] Simplify shared headers, strengthen daily challenges and add category browsing.
+- [x] Focus gameplay on one question with progress, navigation and readable feedback.
+- [x] Add lesson-by-lesson Academy reading, progress and expandable sources.
+- [x] Organise admin editors with expandable outlines, sticky saving and content filters.
+- [ ] Check phone and desktop layouts and run the project tests.
+- [ ] Verify live signed-in gameplay and editing. Blocked: external authenticated test session unavailable.
+- [ ] Add a stored media library and device-specific draft preview. Deferred: needs separate media-management work.

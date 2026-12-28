@@ -4,7 +4,7 @@ import { ArrowLeft, Gamepad2, ShieldCheck } from 'lucide-react';
 
 export const gamesPanel = 'rounded-3xl border bg-card p-5 shadow-sm transition-shadow sm:p-6';
 
-export function GamesShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function GamesShell({ title, subtitle, children, home = false }: { title: string; subtitle: string; children: ReactNode; home?: boolean }) {
   return (
     <main className="mx-auto w-full max-w-6xl space-y-7 px-4 py-6 sm:px-6 sm:py-8">
       <nav className="flex items-center justify-between gap-3" aria-label="Games navigation">
@@ -15,14 +15,14 @@ export function GamesShell({ title, subtitle, children }: { title: string; subti
           <ArrowLeft className="size-4" /> Home
         </Link>
       </nav>
-      <header className="relative overflow-hidden rounded-3xl border bg-hero-glow p-6 sm:p-8">
-        <div aria-hidden="true" className="absolute -right-10 -top-14 size-44 rounded-full bg-accent/10 blur-2xl" />
+      <header className={home ? "relative overflow-hidden rounded-3xl border bg-hero-glow p-6 sm:p-8" : "border-b pb-5"}>
+        {home && <div aria-hidden="true" className="absolute -right-10 -top-14 size-44 rounded-full bg-accent/10 blur-2xl" />}
         <div className="relative">
-          <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-gradient text-primary-foreground shadow-glow">
+          {home && <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-gradient text-primary-foreground shadow-glow">
             <Gamepad2 className="size-6" />
-          </div>
+          </div>}
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Learn through play</p>
-          <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className={home ? "mt-2 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl" : "mt-2 max-w-3xl text-2xl font-bold tracking-tight sm:text-3xl"}>{title}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">{subtitle}</p>
         </div>
       </header>

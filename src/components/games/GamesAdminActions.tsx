@@ -1,4 +1,6 @@
-import { Copy, Trash2 } from "lucide-react";
+import { useState } from 'react';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Copy, Trash2, MoreHorizontal } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -11,7 +13,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ type Props = {
 
 /** Duplication always creates an unreviewed draft; deletion is confirmed and history-safe. */
 export function GamesAdminActions({ kind, id, title, status, disabled = false }: Props) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const client = useQueryClient();
   const duplicateGameFn = useServerFn(duplicateGame);
   const duplicateCourseFn = useServerFn(duplicateCourse);
@@ -72,30 +74,9 @@ export function GamesAdminActions({ kind, id, title, status, disabled = false }:
 
   return (
     <>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={busy}
-        aria-label={`Duplicate ${title}`}
-        onClick={() => duplicate.mutate(id)}
-      >
-        <Copy /> {duplicate.isPending ? "Duplicating…" : "Duplicate"}
-      </Button>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" size="sm" variant="outline" disabled={busy} aria-label={`More actions for ${title}`}><MoreHorizontal /> More</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem disabled={busy} onSelect={() => duplicate.mutate(id)} className="min-h-11"><Copy /> Duplicate</DropdownMenuItem>{canDelete && <DropdownMenuItem disabled={busy} onSelect={() => setConfirmOpen(true)} className="min-h-11 text-destructive"><Trash2 /> Remove</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
       {canDelete && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              aria-label={`Remove ${title}`}
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-            >
-              <Trash2 /> Remove
-            </Button>
-          </AlertDialogTrigger>
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Remove “{title}”?</AlertDialogTitle>
