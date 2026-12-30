@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PostComments } from "@/components/vito/PostComments";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   Copy,
@@ -85,15 +86,6 @@ type SocialPost = {
   shares_count: number;
   liked: boolean;
   shared: boolean;
-};
-
-type SocialComment = {
-  id: string;
-  author_id: string;
-  author_name: string | null;
-  author_avatar_path: string | null;
-  body: string;
-  created_at: string;
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -503,51 +495,29 @@ export function SocialProfile({
 }
 
 export function SocialFeed({ viewerId }: { viewerId: string }) {
-  const posts = useQuery({
+  const posts = useInfiniteQuery({
     queryKey: ["social-posts", "feed", viewerId],
-    queryFn: async () => {
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
       const { data, error } = await supabase.rpc("list_social_posts", {
-        _tab: "feed",
-        _limit: 40,
-        _offset: 0,
+        _tab: "feed", _limit: 20, _offset: pageParam,
       });
       if (error) throw error;
-      return dedupePosts((data ?? []) as SocialPost[]);
+      return (data ?? []) as SocialPost[];
     },
+    getNextPageParam: (last, pages) => last.length === 20 ? pages.length * 20 : undefined,
   });
-
+  const rows = dedupePosts(posts.data?.pages.flat() ?? []);
   return (
-    <section aria-label="Community posts" className="w-full">
-      <div className="divide-y border-y border-border/70 bg-accent/5">
-        <div className="flex justify-end px-2 py-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label="Refresh posts"
-            title="Refresh posts"
-            onClick={() => void posts.refetch()}
-          >
-            <RefreshCw className="size-4" />
-          </Button>
-        </div>
-        {posts.isLoading && (
-          <div className="p-6 text-sm text-muted-foreground">Loading community posts…</div>
-        )}
-        {posts.isError && (
-          <div className="p-6 text-sm text-muted-foreground">
-            Community posts are unavailable right now.
-          </div>
-        )}
-        {!posts.isLoading && !posts.isError && !posts.data?.length && (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Posts from the VITO community will appear here.
-          </div>
-        )}
-        {posts.data?.map((post) => (
-          <SocialPostCard key={post.id} post={post} viewerId={viewerId} />
-        ))}
+    <section aria-label="Community posts" className="mx-auto w-full max-w-3xl divide-y border-x border-b border-border/60 bg-card">
+      <div className="flex justify-end border-b border-border/60 px-3 py-1">
+        <Button variant="ghost" size="icon" disabled={posts.isFetching} aria-label="Refresh posts" onClick={() => void posts.refetch()} className="size-8 shrink-0 rounded-full"><RefreshCw className={`size-4 ${posts.isFetching ? "animate-spin" : ""}`} /></Button>
       </div>
+      {posts.isPending && <p role="status" className="p-6 text-sm text-muted-foreground">Loading community posts…</p>}
+      {posts.isError && <div role="alert" className="rounded-xl border p-6 text-sm text-muted-foreground">Community posts are unavailable right now. <Button variant="outline" size="sm" onClick={() => void posts.refetch()}>Retry posts</Button></div>}
+      {!posts.isPending && !posts.isError && !rows.length && <p className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">No posts yet. Use Create to share your first community post.</p>}
+      {rows.map((post) => <SocialPostCard key={post.id} post={post} viewerId={viewerId} />)}
+      {posts.hasNextPage && <Button variant="outline" disabled={posts.isFetchingNextPage} onClick={() => void posts.fetchNextPage()} className="w-full">{posts.isFetchingNextPage ? "Loading…" : "Load more posts"}</Button>}
     </section>
   );
 }
@@ -663,41 +633,15 @@ export function SocialComposerDialog({
 function SocialPostCard({ post, viewerId }: { post: SocialPost; viewerId: string }) {
   const queryClient = useQueryClient();
   const [postOpen, setPostOpen] = useState(false);
-  const [comment, setComment] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editBody, setEditBody] = useState(post.body ?? "");
   const [savingPost, setSavingPost] = useState(false);
   const isAuthor = viewerId === post.author_id;
-  const comments = useQuery({
-    queryKey: ["social-comments", post.id],
-    enabled: postOpen,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("list_social_comments", { _post_id: post.id });
-      if (error) throw error;
-      return (data ?? []) as SocialComment[];
-    },
-  });
-
   async function like() {
     const { error } = await supabase.rpc("toggle_social_like", { _post_id: post.id });
     if (error) toast.error(error.message);
     else void queryClient.invalidateQueries({ queryKey: ["social-posts"] });
-  }
-
-  async function addComment() {
-    if (!comment.trim()) return;
-    const { error } = await supabase.rpc("add_social_comment", {
-      _post_id: post.id,
-      _body: comment.trim(),
-    });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setComment("");
-    await queryClient.invalidateQueries({ queryKey: ["social-comments", post.id] });
-    await queryClient.invalidateQueries({ queryKey: ["social-posts"] });
   }
 
   async function share() {
@@ -788,7 +732,7 @@ function SocialPostCard({ post, viewerId }: { post: SocialPost; viewerId: string
             setPostOpen(true);
           }
         }}
-        className="cursor-pointer p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:p-5"
+        className="cursor-pointer bg-card px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-4 sm:py-3"
       >
         <div className="flex gap-3">
           <button
@@ -817,12 +761,12 @@ function SocialPostCard({ post, viewerId }: { post: SocialPost; viewerId: string
                 <PostOwnerActions onEdit={beginEditing} onDelete={() => setDeleteOpen(true)} />
               )}
             </div>
-            {post.body && <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{post.body}</p>}
+            {post.body && <p className="mt-2 ml-3 line-clamp-6 whitespace-pre-wrap break-words border-l border-border/60 pl-3 text-sm leading-6 sm:ml-4">{post.body}</p>}
             {post.media_path && (
               <SocialImage
                 path={post.media_path}
                 alt="Post media"
-                className="mt-3 max-h-[28rem] w-full rounded-2xl border object-cover"
+                className="mt-2 aspect-[4/3] max-h-[28rem] w-full rounded-lg border bg-muted object-contain"
               />
             )}
             <div className="mt-3 flex items-center justify-between gap-1 text-muted-foreground">
@@ -899,7 +843,7 @@ function SocialPostCard({ post, viewerId }: { post: SocialPost; viewerId: string
                 </div>
               </div>
             </div>
-            {post.body && <p className="whitespace-pre-wrap text-sm leading-6">{post.body}</p>}
+            {post.body && <p className="ml-3 whitespace-pre-wrap break-words border-l border-border/60 pl-3 text-sm leading-6 sm:ml-14">{post.body}</p>}
             {post.media_path && (
               <SocialImage
                 path={post.media_path}
@@ -941,58 +885,7 @@ function SocialPostCard({ post, viewerId }: { post: SocialPost; viewerId: string
                 <Copy className="size-4" />
               </button>
             </div>
-            <div className="space-y-3 rounded-xl bg-secondary/40 p-3 sm:p-4">
-              <h3 className="text-sm font-semibold">Comments</h3>
-              {comments.isLoading && (
-                <p className="text-xs text-muted-foreground">Loading comments…</p>
-              )}
-              {comments.isError && (
-                <p className="text-xs text-destructive">
-                  Comments could not be loaded. Please try again.
-                </p>
-              )}
-              {!comments.isLoading && !comments.isError && !comments.data?.length && (
-                <p className="text-xs text-muted-foreground">Be the first to comment.</p>
-              )}
-              {comments.data?.map((item) => (
-                <div key={item.id} className="flex gap-2">
-                  <button
-                    type="button"
-                    aria-label={`Open ${item.author_name || "member"}'s profile`}
-                    onClick={() => window.location.assign(`/members/${item.author_id}`)}
-                    className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <PhotoAvatar
-                      path={item.author_avatar_path}
-                      name={item.author_name}
-                      className="size-7"
-                    />
-                  </button>
-                  <div className="min-w-0 flex-1 rounded-xl bg-background px-3 py-2">
-                    <p className="text-xs font-bold">{item.author_name || "VITO Physio member"}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm">{item.body}</p>
-                  </div>
-                </div>
-              ))}
-              <div className="flex items-end gap-2">
-                <Textarea
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  rows={2}
-                  maxLength={800}
-                  placeholder="Write a comment…"
-                  aria-label="Write a comment"
-                />
-                <Button
-                  size="icon"
-                  disabled={!comment.trim()}
-                  onClick={() => void addComment()}
-                  aria-label="Send comment"
-                >
-                  <Send className="size-4" />
-                </Button>
-              </div>
-            </div>
+            <PostComments postId={post.id} />
           </div>
         </DialogContent>
       </Dialog>

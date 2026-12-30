@@ -194,11 +194,16 @@ export function SignedInHomeTabs({
   contentReady?: boolean;
 }) {
   return (
-    <section aria-label="Home community sections" className="w-full max-w-none px-0 pb-10 pt-0">
+    <section aria-label="Home community sections" className="mx-auto w-full max-w-3xl px-0 pb-4 pt-0">
+      <nav aria-label="Home shortcuts" className="mx-auto flex max-w-3xl flex-wrap gap-2 px-3 py-3 sm:px-6">
+        <Button asChild variant="outline" size="sm" className="rounded-full"><Link to="/dashboard"><LayoutDashboard className="size-4" />Workspace</Link></Button>
+        <Button asChild variant="outline" size="sm" className="rounded-full"><Link to="/notifications"><MessageCircle className="size-4" />Notifications</Link></Button>
+        <Button asChild variant="outline" size="sm" className="rounded-full"><Link to="/blog"><BookOpen className="size-4" />Journal</Link></Button>
+      </nav>
       <Tabs defaultValue="posts" className="w-full">
         <TabsList
           aria-label="Home sections"
-          className={`sticky z-40 grid h-auto w-full grid-cols-4 gap-2 rounded-none border-y border-border/80 bg-card/95 px-3 py-3 text-muted-foreground shadow-sm backdrop-blur transition-[top] duration-200 ${scrollHidden ? "top-0" : "top-16"}`}
+          className={`sticky z-40 grid h-auto w-full grid-cols-4 gap-1 rounded-none border-y border-border/80 bg-card/95 px-3 py-3 text-muted-foreground backdrop-blur transition-[top] duration-200 ${scrollHidden ? "top-0" : "top-16"}`}
         >
           {homeTabs.map(({ value, label }) => (
             <TabsTrigger

@@ -1,0 +1,22 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { PropsWithChildren } from "react";
+import { SocialFeed } from "../components/vito/SocialProfile";
+const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: PropsWithChildren) => <a>{children}</a> }));
+vi.mock("@/components/vito/Photo", () => ({ PhotoAvatar: () => <span />, fileToPhotoPath: vi.fn(), fileToSocialPostPhotoPath: vi.fn() }));
+vi.mock("@/lib/photo.functions", () => ({ updateLinkedPhoto: vi.fn() }));
+afterEach(cleanup);
+it("loads the next feed page with its offset and deduplicates overlapping posts", async () => {
+  const post = (id: number) => ({ id: String(id), author_id: "author", author_name: `Author ${id}`, author_avatar_path: null, author_role: "athlete", body: `Post ${id}`, media_path: null, parent_post_id: null, created_at: "2026-12-30T10:00:00Z", likes_count: 0, comments_count: 0, shares_count: 0, liked: false, shared: false });
+  mocks.rpc.mockImplementation(async (_name: string, args: { _offset: number }) => ({ data: args._offset === 0 ? Array.from({ length: 20 }, (_, i) => post(i)) : [post(19), post(20)], error: null }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><SocialFeed viewerId="viewer" /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Load more posts" }));
+  await screen.findByText("Post 20");
+  expect(mocks.rpc).toHaveBeenCalledWith("list_social_posts", { _tab: "feed", _limit: 20, _offset: 20 });
+  expect(screen.getAllByText("Post 19")).toHaveLength(1);
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Load more posts" })).not.toBeInTheDocument());
+});

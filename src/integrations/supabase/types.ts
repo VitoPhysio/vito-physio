@@ -2919,12 +2919,53 @@ export type Database = {
           },
         ]
       }
+      social_comment_reactions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          emoji: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          emoji: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          emoji?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "social_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_comment_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_comments: {
         Row: {
           author_id: string
           body: string
           created_at: string
           id: string
+          parent_comment_id: string | null
           post_id: string
         }
         ComputedFields: never
@@ -2933,6 +2974,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id: string
         }
         Update: {
@@ -2940,6 +2982,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_comment_id?: string | null
           post_id?: string
         }
         Relationships: [
@@ -2949,6 +2992,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_comments_parent_same_post"
+            columns: ["parent_comment_id", "post_id"]
+            isOneToOne: false
+            referencedRelation: "social_comments"
+            referencedColumns: ["id", "post_id"]
           },
           {
             foreignKeyName: "social_comments_post_id_fkey"
@@ -3677,6 +3727,20 @@ export type Database = {
           school_type: string
         }[]
       }
+      list_social_comment_threads: {
+        Args: { _limit?: number; _offset?: number; _post_id: string }
+        Returns: {
+          author_avatar_path: string
+          author_id: string
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          my_reaction: string
+          parent_comment_id: string
+          reactions: Json
+        }[]
+      }
       list_social_comments: {
         Args: { _post_id: string }
         Returns: {
@@ -3804,6 +3868,10 @@ export type Database = {
         }
         Returns: string
       }
+      reply_social_comment: {
+        Args: { _body: string; _parent_comment_id: string; _post_id: string }
+        Returns: string
+      }
       request_institution_membership: {
         Args: { _role: string; _school: string }
         Returns: string
@@ -3889,6 +3957,10 @@ export type Database = {
       }
       sync_institution_admin_identity: {
         Args: { _user: string }
+        Returns: undefined
+      }
+      toggle_social_comment_reaction: {
+        Args: { _comment_id: string; _emoji: string }
         Returns: undefined
       }
       toggle_social_follow: { Args: { _following: string }; Returns: boolean }
